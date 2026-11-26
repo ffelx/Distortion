@@ -1,0 +1,11 @@
+{
+  "name": "Distortion.Quest.Core",
+  "rootNamespace": "Distortion.Quest",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "autoReferenced": true,
+  "overrideReferences": false,
+  "noEngineReferences": false
+}

@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000004, type: 3}
+  m_Name: Chapter01
+  m_EditorClassIdentifier:
+  chapterId: "chapter.one"
+  chapterTitle: "Ночь перед пересдачей"
+  introLines:
+  - "Завтра пересдача по теории вероятностей. Ещё одна попытка. Я уже почти не сплю."
+  - "Весь вечер я пытался вспомнить формулы. Дима только повторял: «Не загоняйся». В последнее время он вёл себя странно."
+  - "Кажется, я заснул прямо в одежде. Глухой удар заставил меня вздрогнуть — будто что-то упало на пол."
+  - "Теперь слышно лишь тиканье часов. Из-за стола тянется тусклый свет. Дима?.."
+  awakeningThought: "Слишком тихо… Где Дима?"
+  startView: {fileID: 11400000, guid: d1570a7000000000000000000000001e, type: 2}
+  views:
+  - {fileID: 11400000, guid: d1570a7000000000000000000000001e, type: 2}
+  - {fileID: 11400000, guid: d1570a7000000000000000000000001f, type: 2}
+  - {fileID: 11400000, guid: d1570a70000000000000000000000020, type: 2}
+  items:
+  - {fileID: 11400000, guid: d1570a70000000000000000000000014, type: 2}
+  - {fileID: 11400000, guid: d1570a70000000000000000000000015, type: 2}
+  recipes: []
+  hintDelay: 45
+  firstClueFlag: "clue.note.collected"
+  enablePerception: 1
+  shakeEnvelope:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: -3.1
+      outSlope: -3.1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 0.35
+      value: 0.22
+      inSlope: -1
+      outSlope: -1
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  shakeAmplitude: 0.035
+  shakeDuration: 0.65
+  spriteLitMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  ambientClip: {fileID: 0}
+  clickClip: {fileID: 0}
+  pickupClip: {fileID: 0}

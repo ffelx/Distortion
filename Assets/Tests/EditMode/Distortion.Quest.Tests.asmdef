@@ -1,0 +1,14 @@
+{
+  "name": "Distortion.Quest.Tests",
+  "rootNamespace": "Distortion.Quest.Tests",
+  "references": [
+    "Distortion.Quest.Core",
+    "UnityEngine.TestRunner",
+    "UnityEditor.TestRunner"
+  ],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false,
+  "overrideReferences": true,
+  "precompiledReferences": ["nunit.framework.dll"],
+  "defineConstraints": ["UNITY_INCLUDE_TESTS"]
+}

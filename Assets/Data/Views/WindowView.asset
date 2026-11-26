@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000003, type: 3}
+  m_Name: WindowView
+  m_EditorClassIdentifier:
+  id: "room.window_view"
+  title: "Комната · окно"
+  background: {fileID: 2800000, guid: d1570a7000000000000000000000000f, type: 3}
+  variants:
+  - requiredFlag: "clue.note.collected"
+    restrictPerception: 0
+    perception: 0
+    artwork: {fileID: 2800000, guid: d1570a70000000000000000000000011, type: 3}
+  hotspots:
+  - hotspot: {fileID: 11400000, guid: d1570a70000000000000000000000016, type: 2}
+    polygon:
+    - {x: 0, y: 0.62212}
+    - {x: 0.1807, y: 0.58525}
+    - {x: 0.32895, y: 0.60522}
+    - {x: 0.30351, y: 0.702}
+    - {x: 0.23333, y: 0.8725}
+    - {x: 0.10877, y: 0.99846}
+    - {x: 0, y: 0.99846}
+    priority: 20
+  - hotspot: {fileID: 11400000, guid: d1570a70000000000000000000000018, type: 2}
+    polygon:
+    - {x: 0.43596, y: 0.04916}
+    - {x: 0.64649, y: 0.05069}
+    - {x: 0.6386, y: 0.49155}
+    - {x: 0.43246, y: 0.49309}
+    priority: 5
+  - hotspot: {fileID: 11400000, guid: d1570a70000000000000000000000019, type: 2}
+    polygon:
+    - {x: 0.16842, y: 0.54378}
+    - {x: 0.23684, y: 0.47158}
+    - {x: 0.35526, y: 0.44547}
+    - {x: 0.42807, y: 0.48541}
+    - {x: 0.44035, y: 0.58218}
+    - {x: 0.40702, y: 0.702}
+    - {x: 0.33772, y: 0.75883}
+    - {x: 0.32632, y: 0.62212}
+    priority: 2
+  - hotspot: {fileID: 11400000, guid: d1570a7000000000000000000000001a, type: 2}
+    polygon:
+    - {x: 0.65175, y: 0.62058}
+    - {x: 0.73509, y: 0.58372}
+    - {x: 0.85526, y: 0.59447}
+    - {x: 1, y: 0.68356}
+    - {x: 1, y: 1}
+    - {x: 0.63772, y: 1}
+    priority: 3
+  links:
+  - label: "К двери"
+    destination: {fileID: 11400000, guid: d1570a7000000000000000000000001f, type: 2}
+  ambientIntensity: 0.97
+  andreyAmbient: {r: 0.92, g: 0.97, b: 1, a: 1}
+  dimaAmbient: {r: 1, g: 0.88, b: 0.72, a: 1}
+  lights:
+  - label: "Warm desk lamp"
+    position: {x: 0.078, y: 0.43}
+    radius: 5.6
+    angle: 118
+    rotation: 180
+    intensity: 0.28
+    andrey: {r: 1, g: 0.69, b: 0.36, a: 1}
+    dima: {r: 1, g: 0.85, b: 0.52, a: 1}
+  - label: "Cold moonlight"
+    position: {x: 0.558, y: 0.18}
+    radius: 6.6
+    angle: 142
+    rotation: 180
+    intensity: 0.22
+    andrey: {r: 0.24, g: 0.52, b: 1, a: 1}
+    dima: {r: 0.75, g: 0.62, b: 0.43, a: 1}
+  idleHint: "Стол под лампой… Кажется, на нём лежит что-то белое."
+  idleHintAfterClue: "Записка уже у меня. Нужно проверить дверь и подумать, зачем Дима её оставил."

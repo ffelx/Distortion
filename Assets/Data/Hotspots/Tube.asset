@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000002, type: 3}
+  m_Name: Tube
+  m_EditorClassIdentifier:
+  id: "desk.tube"
+  initialState: "initial"
+  states:
+  - id: "initial"
+    enterWhenFlag: ""
+    title: "Пенал / тубус"
+    hover: "Закрытый кожаный пенал. Нужен ключ."
+    inspection: "На кожаном тубусе маленький замок. Пальцами не открыть. Нужен подходящий предмет."
+    action: 0
+    important: 0
+    destination: {fileID: 0}
+    item: {fileID: 0}
+    nextState: ""
+    setFlag: ""
+    transitions:
+    - requiredItem: {fileID: 11400000, guid: d1570a70000000000000000000000015, type: 2}
+      nextState: "opened"
+      consumeItem: 0
+      reward: {fileID: 0}
+      setFlag: "desk.tube.opened"
+      feedback: "Ключ подошёл. Замок тихо щёлкнул."
+  - id: "opened"
+    enterWhenFlag: ""
+    title: "Открытый пенал"
+    hover: "Замок открыт."
+    inspection: "Тубус открыт. Можно осмотреть содержимое."
+    action: 0
+    important: 0
+    destination: {fileID: 0}
+    item: {fileID: 0}
+    nextState: ""
+    setFlag: ""
+    transitions: []
