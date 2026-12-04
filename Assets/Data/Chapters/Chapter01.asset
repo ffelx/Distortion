@@ -28,7 +28,16 @@ MonoBehaviour:
   items:
   - {fileID: 11400000, guid: d1570a70000000000000000000000014, type: 2}
   - {fileID: 11400000, guid: d1570a70000000000000000000000015, type: 2}
-  recipes: []
+  - {fileID: 11400000, guid: 71f40163833049e7adfaad9a61e69f99, type: 2}
+  - {fileID: 11400000, guid: f490deb59445491dbea9f6991a5ed8eb, type: 2}
+  recipes:
+  - first: {fileID: 11400000, guid: d1570a70000000000000000000000014, type: 2}
+    second: {fileID: 11400000, guid: 71f40163833049e7adfaad9a61e69f99, type: 2}
+    result: {fileID: 11400000, guid: f490deb59445491dbea9f6991a5ed8eb, type: 2}
+    consumeFirst: 0
+    consumeSecond: 0
+    setFlag: "clue.handwriting.compared"
+    feedback: "Почерк похож на мой. Но я не помню, чтобы писал эту записку."
   hintDelay: 45
   firstClueFlag: "clue.note.collected"
   enablePerception: 1

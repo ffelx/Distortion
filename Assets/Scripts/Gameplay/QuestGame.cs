@@ -24,7 +24,7 @@ namespace Distortion.Quest
         private QuestAudio audio;
         private QuestCursor cursor;
         private HotspotPlacement hovered;
-        private string selectedItem;
+        private string heldItem;
         private bool introActive, transition, saveOk = true, exiting;
         private bool introInputArmed;
         private float introInputReadyAt;
@@ -52,7 +52,7 @@ namespace Distortion.Quest
             cursor = new QuestCursor();
             audio = new QuestAudio(gameObject, chapter);
             ui = new QuestUI(chapter, ToggleInventory, TogglePerception, Back, ClearSelection, Pause,
-                Resume, ApplySelected, ExitToMenu, RequestSkipIntro, Navigate, ChooseItem, () => audio.Click());
+                Resume, ApplyItem, ExitToMenu, RequestSkipIntro, Navigate, CompareItems, () => audio.Click());
             session.Changed += OnSessionChanged;
             room.Show(session.CurrentView, session);
             motion.Reset();
@@ -129,8 +129,9 @@ namespace Distortion.Quest
             if (escape)
             {
                 audio.Click();
+                if (ui.CancelInventoryDrag()) return;
                 if (ui.HasModal) Resume();
-                else if (!string.IsNullOrEmpty(selectedItem)) ClearSelection();
+                else if (!string.IsNullOrEmpty(heldItem)) ClearSelection();
                 else Pause();
                 return;
             }
@@ -238,7 +239,7 @@ namespace Distortion.Quest
             }
             hovered = placement;
             ui.ShowTip(state.title, state.hover, pointer);
-            cursor.Show(state.action, !string.IsNullOrEmpty(selectedItem));
+            cursor.Show(state.action, !string.IsNullOrEmpty(heldItem));
         }
 
         private void EndHover()
@@ -250,7 +251,7 @@ namespace Distortion.Quest
 
         private void ClickHotspot(HotspotPlacement placement, Vector2 focus)
         {
-            var result = session.Interact(placement.hotspot, selectedItem);
+            var result = session.Interact(placement.hotspot, heldItem);
             if (result.Kind == InteractionKind.None) return;
             audio.Click(result.Kind == InteractionKind.Collected);
             EndHover();
@@ -323,7 +324,7 @@ namespace Distortion.Quest
             motion.Reset();
             ui.Fade(0);
             ui.SetHud(true);
-            ui.Refresh(session, selectedItem);
+            ui.Refresh(session, heldItem);
             transition = false;
             Activity();
         }
@@ -341,31 +342,17 @@ namespace Distortion.Quest
             }
         }
 
-        private void ChooseItem(string itemId)
+        private InteractionResult CompareItems(string first, string second)
         {
-            if (ui.Modal != ModalKind.Inventory || !session.HasItem(itemId)) return;
+            if (ui.Modal != ModalKind.Inventory) return default;
             Activity();
-            if (itemId == selectedItem)
-            {
-                ClearSelection();
-                return;
-            }
-            if (string.IsNullOrEmpty(selectedItem))
-            {
-                selectedItem = itemId;
-                ui.Refresh(session, selectedItem, "");
-                return;
-            }
-            var result = session.Combine(selectedItem, itemId);
-            if (result.Kind == InteractionKind.Applied)
-                selectedItem = result.Item != null && session.HasItem(result.Item.id) ? result.Item.id : null;
-            ui.Refresh(session, selectedItem, result.Message ?? "");
+            return session.Combine(first, second);
         }
 
         private void ClearSelection()
         {
-            selectedItem = null;
-            ui.Refresh(session, selectedItem, "");
+            heldItem = null;
+            ui.Refresh(session, heldItem);
             Activity();
         }
 
@@ -389,18 +376,24 @@ namespace Distortion.Quest
         private void Resume()
         {
             if (!ui.HasModal) return;
-            bool inventory = ui.Modal == ModalKind.Inventory;
-            if (inventory) selectedItem = null;
             ui.CloseModal();
-            if (inventory) ui.Refresh(session, selectedItem, "");
+            ui.Refresh(session, heldItem);
             Activity();
         }
 
-        private void ApplySelected()
+        private void ApplyItem(string itemId)
         {
-            if (ui.Modal != ModalKind.Inventory || !session.HasItem(selectedItem)) return;
+            if (ui.Modal != ModalKind.Inventory || !session.HasItem(itemId)) return;
+            if (heldItem == itemId)
+            {
+                heldItem = null;
+                ui.Refresh(session, heldItem);
+                Activity();
+                return;
+            }
+            heldItem = itemId;
             ui.CloseModal();
-            ui.Refresh(session, selectedItem, "");
+            ui.Refresh(session, heldItem);
             Activity();
         }
 
@@ -420,10 +413,10 @@ namespace Distortion.Quest
 
         private void OnSessionChanged()
         {
-            if (!string.IsNullOrEmpty(selectedItem) && !session.HasItem(selectedItem)) selectedItem = null;
+            if (!string.IsNullOrEmpty(heldItem) && !session.HasItem(heldItem)) heldItem = null;
             room.Refresh(session);
             audio.SetPerception(session.State.perception);
-            ui.Refresh(session, selectedItem);
+            ui.Refresh(session, heldItem);
             Save();
         }
 

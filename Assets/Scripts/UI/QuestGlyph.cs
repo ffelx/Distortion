@@ -3,7 +3,7 @@ using UnityEngine.UI;
 
 namespace Distortion.Quest
 {
-    public enum QuestGlyphKind { Pause, Bag, Eye, Back, Forward, Close, Document, Object }
+    public enum QuestGlyphKind { Pause, Bag, Eye, Back, Forward, Close, Document, Object, Grip }
 
     [RequireComponent(typeof(RectTransform), typeof(CanvasRenderer))]
     public sealed class QuestGlyph : MaskableGraphic
@@ -56,6 +56,13 @@ namespace Distortion.Quest
                     Path(mesh, new Vector2(15, 3), new Vector2(15, 7), new Vector2(19, 7));
                     Stroke(mesh, 8, 11, 16, 11);
                     Stroke(mesh, 8, 15, 16, 15);
+                    break;
+                case QuestGlyphKind.Grip:
+                    for (int y = 5; y <= 19; y += 7)
+                    {
+                        Stroke(mesh, 8, y, 8, y + 1, 2.4f);
+                        Stroke(mesh, 15, y, 15, y + 1, 2.4f);
+                    }
                     break;
                 default:
                     Path(mesh, new Vector2(12, 3), new Vector2(21, 8), new Vector2(21, 16),

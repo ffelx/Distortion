@@ -55,6 +55,16 @@ MonoBehaviour:
     - {x: 0.14311, y: 0.73776}
     - {x: 0.11911, y: 0.71722}
     priority: 10
+  - hotspot: {fileID: 11400000, guid: 471bf2950b9542cc842de87545efed6c, type: 2}
+    polygon:
+    - {x: 0.31111, y: 0.71248}
+    - {x: 0.48178, y: 0.67141}
+    - {x: 0.55822, y: 0.69984}
+    - {x: 0.63289, y: 0.75039}
+    - {x: 0.472, y: 0.80332}
+    - {x: 0.30933, y: 0.74724}
+    priority: 12
+    requiredFlag: "clue.note.collected"
   links: []
   ambientIntensity: 0.97
   andreyAmbient: {r: 0.92, g: 0.97, b: 1, a: 1}
@@ -77,4 +87,4 @@ MonoBehaviour:
     andrey: {r: 0.24, g: 0.52, b: 1, a: 1}
     dima: {r: 0.75, g: 0.62, b: 0.43, a: 1}
   idleHint: "На столе записка. Может, это Дима оставил её перед уходом?"
-  idleHintAfterClue: "Пенал закрыт. Нужен подходящий предмет. А записку можно перечитать в инвентаре."
+  idleHintAfterClue: "Записку можно перечитать в инвентаре. Мой конспект поможет сравнить почерк."

@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace Distortion.Quest
 {
-    public enum QuestButtonStyle { Overlay, Quiet, Primary, Row, SelectedRow }
+    public enum QuestButtonStyle { Overlay, Quiet, Primary, Row, SelectedRow, Outlined }
 
     public sealed class QuestSkin : IDisposable
     {
@@ -140,9 +140,12 @@ namespace Distortion.Quest
             bool primary = style == QuestButtonStyle.Primary;
             bool selected = style == QuestButtonStyle.SelectedRow;
             bool overlay = style == QuestButtonStyle.Overlay;
+            bool outlined = style == QuestButtonStyle.Outlined;
             var r = Panel(parent, string.IsNullOrEmpty(caption) ? "Button" : caption, x, y, w, h,
-                primary ? Primary : selected ? Selected : TransparentHit, true);
+                primary ? Primary : selected ? Selected : outlined ? new Color32(104, 87, 67, 255) : TransparentHit, true);
             var image = r.GetComponent<Image>();
+            if (outlined)
+                Panel(r, "Face", 1.5f, 1.5f, w - 3, h - 3, new Color32(9, 14, 20, 255));
             float textLeft = 10;
             float textWidth = w - 20;
             if (icon.HasValue)

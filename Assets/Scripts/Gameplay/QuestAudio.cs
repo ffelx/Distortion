@@ -26,7 +26,8 @@ namespace Distortion.Quest
             effects.playOnAwake = false;
             effects.volume = EffectVolume;
             ambient.clip = data.ambientClip != null ? data.ambientClip : (generatedAmbient = CreateAmbient());
-            click = data.clickClip != null ? data.clickClip : (generatedClick = CreateEffect(false));
+            var configuredClick = data.clickClip != null ? data.clickClip : UiAudioSettings.DefaultClick();
+            click = configuredClick != null ? configuredClick : (generatedClick = CreateEffect(false));
             pickup = data.pickupClip != null ? data.pickupClip : (generatedPickup = CreateEffect(true));
         }
 

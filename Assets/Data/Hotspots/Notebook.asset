@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000002, type: 3}
+  m_Name: Notebook
+  m_EditorClassIdentifier:
+  id: "desk.notebook"
+  initialState: "initial"
+  states:
+  - id: "initial"
+    enterWhenFlag: ""
+    title: "Конспект"
+    hover: "Мой конспект. Здесь можно найти образец почерка."
+    inspection: ""
+    action: 2
+    important: 0
+    destination: {fileID: 0}
+    item: {fileID: 11400000, guid: 71f40163833049e7adfaad9a61e69f99, type: 2}
+    nextState: "sampled"
+    setFlag: "clue.handwriting.sampled"
+    transitions:
+    - requiredItem: {fileID: 11400000, guid: d1570a70000000000000000000000014, type: 2}
+      nextState: "sampled"
+      consumeItem: 0
+      reward: {fileID: 11400000, guid: 71f40163833049e7adfaad9a61e69f99, type: 2}
+      setFlag: "clue.handwriting.sampled"
+      feedback: "Возьму образец почерка, чтобы сравнить с запиской."
+  - id: "sampled"
+    enterWhenFlag: "clue.handwriting.sampled"
+    title: "Конспект"
+    hover: "Образец почерка уже у меня."
+    inspection: "Я сохранил несколько строк из конспекта. Теперь их можно сравнить с запиской."
+    action: 0
+    important: 0
+    destination: {fileID: 0}
+    item: {fileID: 0}
+    nextState: ""
+    setFlag: ""
+    transitions: []

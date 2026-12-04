@@ -25,37 +25,32 @@ namespace Distortion.Quest
         private readonly RectTransform tooltip;
         private readonly Text tooltipTitle, tooltipBody;
         private readonly CanvasGroup hintGroup;
-        private readonly RectTransform intro, introContinue;
+        private readonly RectTransform intro;
         private readonly Text introText;
         private readonly Image transitionImage;
         private readonly EyeLids eyes;
+        private readonly InventoryPanel inventoryPanel;
         private RectTransform modal;
-        private ScrollRect inventoryScroll;
-        private float savedScroll = 1;
-        private string feedback = "";
         private float hintTarget, hintHold;
         private bool dismissThoughtOnInput;
         private bool hudAllowed = true;
-        private readonly Action clearSelection, resume, applySelected, exitMenu;
+        private readonly Action resume, exitMenu;
         private readonly Action<ViewDefinition> navigate;
-        private readonly Action<string> chooseItem;
         private QuestSession session;
-        private string selected;
+        private string held;
 
         public ModalKind Modal { get; private set; }
         public bool HasModal => Modal != ModalKind.None;
 
         public QuestUI(QuestDefinition data, Action toggleInventory, Action togglePerception, Action goBack,
-            Action clearSelection, Action pause, Action resume, Action applySelected, Action exitMenu, Action skipIntro,
-            Action<ViewDefinition> navigate, Action<string> chooseItem, Action buttonSound = null)
+            Action clearSelection, Action pause, Action resume, Action<string> applyItem, Action exitMenu, Action skipIntro,
+            Action<ViewDefinition> navigate, Func<string, string, InteractionResult> compare, Action buttonSound = null)
         {
             skin = new QuestSkin(buttonSound);
-            this.clearSelection = clearSelection;
             this.resume = resume;
-            this.applySelected = applySelected;
             this.exitMenu = exitMenu;
             this.navigate = navigate;
-            this.chooseItem = chooseItem;
+            inventoryPanel = new InventoryPanel(skin, resume, applyItem, compare, buttonSound);
 
             if (EventSystem.current == null)
                 createdEventSystem = new GameObject("Quest EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
@@ -121,25 +116,20 @@ namespace Distortion.Quest
             introText = skin.Label(story, "", 225, 235, 830, 270, 37, Foreground,
                 false, TextAnchor.UpperLeft, skin.Serif);
             introText.lineSpacing = 1.34f;
-            introContinue = Rect(story, "Continue story (click anywhere)", 225, 493, 130, 46);
-            skin.Label(introContinue, "Далее", 0, 0, 79, 46, 23, Muted);
-            skin.Glyph(introContinue, QuestGlyphKind.Forward, 81, 11, 24, Muted);
-            introContinue.gameObject.SetActive(false);
             skin.Button(story, "Пропустить вступление", 970, 650, 283, 46, skipIntro,
                 QuestButtonStyle.Quiet, fontSize: 19, align: TextAnchor.MiddleRight);
             intro.gameObject.SetActive(false);
         }
 
-        public void Refresh(QuestSession current, string selectionId, string inventoryFeedback = null)
+        public void Refresh(QuestSession current, string heldId)
         {
             session = current;
-            selected = selectionId;
-            if (inventoryFeedback != null) feedback = inventoryFeedback;
+            held = heldId;
             var view = session.CurrentView;
             inventoryLabel.text = $"Инвентарь ({session.Inventory.Count})";
             perceptionLabel.text = session.State.perception == Perception.Andrey ? "Взгляд Андрея" : "Взгляд Димы";
             backButton.gameObject.SetActive(session.CanGoBack);
-            var item = session.Definition.FindItem(selectionId);
+            var item = session.Definition.FindItem(heldId);
             selection.gameObject.SetActive(item != null && session.HasItem(item.id) && Modal != ModalKind.Inventory);
             if (item != null) selectedLabel.text = item.title;
 
@@ -155,7 +145,7 @@ namespace Distortion.Quest
                 skin.Button(linkArea, link.label, x, 0, w, 52, () => navigate(link.destination),
                     QuestButtonStyle.Overlay, QuestGlyphKind.Forward, true, align: TextAnchor.MiddleRight);
             }
-            if (Modal == ModalKind.Inventory) RenderInventory();
+            if (Modal == ModalKind.Inventory) inventoryPanel.Refresh(session, held);
         }
 
         public void SetHud(bool visible)
@@ -202,6 +192,7 @@ namespace Distortion.Quest
 
         public void Tick(float dt)
         {
+            if (!Application.isFocused) inventoryPanel.CancelDrag();
             if (hintHold > 0)
             {
                 hintHold -= dt;
@@ -220,7 +211,6 @@ namespace Distortion.Quest
             introText.text = visible == line.Length ? line : rich
                 ? line.Substring(0, visible) + "<color=#00000000>" + line.Substring(visible) + "</color>"
                 : line.Substring(0, visible);
-            introContinue.gameObject.SetActive(visible == line.Length);
         }
 
         public void EndIntro() => intro.gameObject.SetActive(false);
@@ -244,7 +234,7 @@ namespace Distortion.Quest
         {
             bool document = item != null && !string.IsNullOrWhiteSpace(item.readableText);
             bool art = item != null && item.artwork != null;
-            BeginModal(ModalKind.Inspection, document || art ? .82f : .38f);
+            BeginModal(ModalKind.Inspection, document || art ? .82f : .04f);
             if (document || art)
             {
                 skin.Label(modal, title, 240, 84, 800, 62, 31, Foreground, false,
@@ -261,121 +251,33 @@ namespace Distortion.Quest
                 return;
             }
 
-            var panel = Panel(modal, "Examination", 190, 449, 900, 211, new Color32(23, 22, 21, 245), true);
-            skin.Label(panel, title, 28, 16, 844, 44, 29, Foreground, true);
-            var detail = skin.Label(panel, description, 28, 66, 844, 91, 25, Foreground, false,
-                TextAnchor.UpperLeft);
+            const float padding = 42, buttonWidth = 196, buttonHeight = 48, textGap = 40;
+            float textWidth = StageW - padding * 2 - buttonWidth - textGap;
+            var panel = Panel(modal, "Examination", 0, StageH - 120, StageW, 120,
+                new Color32(9, 14, 20, 255), true);
+            skin.Label(panel, title, padding, 15, textWidth, 32, 24, Foreground);
+            var detail = skin.Label(panel, description, padding, 49, textWidth, 112, 21,
+                new Color32(174, 181, 190, 255), false, TextAnchor.UpperLeft);
+            float bodyHeight = Mathf.Clamp(Mathf.Ceil(detail.preferredHeight), 29, 112);
+            detail.rectTransform.sizeDelta = new Vector2(textWidth, bodyHeight);
             detail.resizeTextForBestFit = true;
-            detail.resizeTextMinSize = 19;
-            detail.resizeTextMaxSize = 25;
-            skin.Button(panel, "Закрыть", 687, 155, 185, 42, resume, QuestButtonStyle.Quiet,
-                QuestGlyphKind.Forward, true, align: TextAnchor.MiddleRight);
+            detail.resizeTextMinSize = 18;
+            detail.resizeTextMaxSize = 21;
+            float panelHeight = Mathf.Max(116, 49 + bodyHeight + 20);
+            panel.sizeDelta = new Vector2(StageW, panelHeight);
+            panel.anchoredPosition = new Vector2(0, -(StageH - panelHeight));
+            skin.Button(panel, "Закрыть", StageW - padding - buttonWidth, (panelHeight - buttonHeight) / 2,
+                buttonWidth, buttonHeight, resume, QuestButtonStyle.Outlined, fontSize: 20);
         }
 
         public void ShowInventory()
         {
-            feedback = "";
-            savedScroll = 1;
             BeginModal(ModalKind.Inventory, .73f);
             selection.gameObject.SetActive(false);
-            RenderInventory();
+            inventoryPanel.Open(modal, session, held);
         }
 
-        private void RenderInventory()
-        {
-            if (modal == null || session == null) return;
-            if (inventoryScroll != null) savedScroll = inventoryScroll.verticalNormalizedPosition;
-            ClearChildren(modal);
-            var panel = Panel(modal, "Inventory", 140, 65, 1000, 590, Surface, true);
-            skin.Label(panel, "Инвентарь", 36, 25, 850, 56, 38, Foreground, false, TextAnchor.MiddleLeft, skin.Serif);
-            skin.Button(panel, "", 934, 22, 48, 48, resume, QuestButtonStyle.Quiet, QuestGlyphKind.Close);
-            if (session.Inventory.Count == 0)
-            {
-                inventoryScroll = null;
-                skin.Label(panel, "Пока ничего нет.", 190, 236, 620, 72, 27, Muted, false,
-                    TextAnchor.MiddleCenter);
-                return;
-            }
-
-            const float rowHeight = 68, viewHeight = 410;
-            var listPane = Panel(panel, "Items", 36, 100, 344, viewHeight, TransparentHit, true);
-            listPane.gameObject.AddComponent<RectMask2D>();
-            var content = Rect(listPane, "Inventory contents", 0, 0, 344,
-                Mathf.Max(viewHeight, session.Inventory.Count * rowHeight + 12));
-            inventoryScroll = listPane.gameObject.AddComponent<ScrollRect>();
-            inventoryScroll.viewport = listPane;
-            inventoryScroll.content = content;
-            inventoryScroll.horizontal = false;
-            inventoryScroll.vertical = session.Inventory.Count * rowHeight + 12 > viewHeight;
-            inventoryScroll.movementType = ScrollRect.MovementType.Clamped;
-            inventoryScroll.scrollSensitivity = 38;
-            for (int i = 0; i < session.Inventory.Count; i++)
-            {
-                var item = session.Definition.FindItem(session.Inventory[i]);
-                if (item == null) continue;
-                var glyph = string.IsNullOrWhiteSpace(item.readableText) ? QuestGlyphKind.Object : QuestGlyphKind.Document;
-                skin.Button(content, item.title, 5, 6 + i * rowHeight, 328, rowHeight - 4,
-                    () => chooseItem(item.id), selected == item.id ? QuestButtonStyle.SelectedRow : QuestButtonStyle.Row,
-                    glyph, fontSize: 22, align: TextAnchor.MiddleLeft);
-            }
-            if (inventoryScroll.vertical) AddScrollbar(panel, inventoryScroll, 370, 103, viewHeight - 6);
-
-            var details = Rect(panel, "Item detail", 421, 103, 538, 407);
-            var chosen = session.Definition.FindItem(selected);
-            if (chosen == null)
-            {
-                if (session.Inventory.Count > 0)
-                    skin.Label(details, "Выбери предмет, чтобы осмотреть его.", 30, 115, 478, 139, 25, Muted,
-                        false, TextAnchor.MiddleCenter);
-            }
-            else
-            {
-                skin.Label(details, chosen.title, 0, 0, 538, 47, 28, Foreground, true);
-                if (!string.IsNullOrWhiteSpace(chosen.readableText))
-                {
-                    skin.Document(details, chosen.readableText, 1, 57, 529, 187, 30);
-                    var desc = skin.Label(details, chosen.description, 0, 260, 538, 90, 22, Foreground,
-                        false, TextAnchor.UpperLeft);
-                    desc.resizeTextForBestFit = true;
-                    desc.resizeTextMinSize = 18;
-                    desc.resizeTextMaxSize = 22;
-                }
-                else if (chosen.artwork != null)
-                {
-                    AspectImage(details, chosen.artwork, 0, 54, 538, 190);
-                    skin.Label(details, chosen.description, 0, 259, 538, 94, 22, Foreground,
-                        false, TextAnchor.UpperLeft);
-                }
-                else skin.Label(details, chosen.description, 0, 58, 538, 279, 24, Foreground, false, TextAnchor.UpperLeft);
-                skin.Button(details, "Взять в руки", 0, 359, 264, 48, applySelected, QuestButtonStyle.Primary,
-                    fontSize: 22);
-                skin.Button(details, "Снять выбор", 283, 359, 223, 48, clearSelection, QuestButtonStyle.Quiet,
-                    fontSize: 21);
-            }
-
-            string note = feedback;
-            if (string.IsNullOrWhiteSpace(note) && chosen != null && session.Inventory.Count > 1)
-                note = "Выбери ещё один предмет, чтобы соединить их.";
-            if (!string.IsNullOrWhiteSpace(note))
-                skin.Label(panel, note, 36, 532, 920, 42, 20,
-                    string.IsNullOrWhiteSpace(feedback) ? Muted : Focus);
-            Canvas.ForceUpdateCanvases();
-            if (inventoryScroll.vertical) inventoryScroll.verticalNormalizedPosition = Mathf.Clamp01(savedScroll);
-        }
-
-        private static void AddScrollbar(RectTransform parent, ScrollRect scroll, float x, float y, float h)
-        {
-            var track = Panel(parent, "Scroll track", x, y, 7, h, new Color32(39, 37, 34, 255), true);
-            var slide = Rect(track, "Sliding area", 0, 0, 7, h);
-            Stretch(slide);
-            var thumb = Panel(slide, "Thumb", 0, 0, 7, 60, new Color32(150, 143, 130, 255), true);
-            var bar = track.gameObject.AddComponent<Scrollbar>();
-            bar.handleRect = thumb;
-            bar.targetGraphic = thumb.GetComponent<Image>();
-            bar.direction = Scrollbar.Direction.BottomToTop;
-            scroll.verticalScrollbar = bar;
-            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
-        }
+        public bool CancelInventoryDrag() => Modal == ModalKind.Inventory && inventoryPanel.CancelDrag();
 
         public void ShowPause(bool saveOk)
         {
@@ -402,12 +304,12 @@ namespace Distortion.Quest
 
         public void CloseModal()
         {
+            if (Modal == ModalKind.Inventory) inventoryPanel.Close();
             if (modal != null)
             {
                 modal.gameObject.SetActive(false);
                 Object.Destroy(modal.gameObject);
             }
-            inventoryScroll = null;
             modal = null;
             Modal = ModalKind.None;
             hud.gameObject.SetActive(hudAllowed);
@@ -423,6 +325,7 @@ namespace Distortion.Quest
 
         public void Dispose()
         {
+            inventoryPanel.Close();
             if (canvasObject != null) Object.Destroy(canvasObject);
             if (createdEventSystem != null) Object.Destroy(createdEventSystem);
             skin.Dispose();

@@ -116,6 +116,15 @@ namespace Distortion.Quest.Tests
         }
 
         [Test]
+        public void DefaultUiClickHasAnImportedAudioClip()
+        {
+            var settings = AssetDatabase.LoadAssetAtPath<UiAudioSettings>("Assets/Resources/UiAudio.asset");
+            Assert.NotNull(settings);
+            Assert.NotNull(settings.click);
+            Assert.Greater(settings.click.length, 0f);
+        }
+
+        [Test]
         public void SkinButtonPlaysFeedbackOnceBeforeItsAction()
         {
             Type FindType(string name) => AppDomain.CurrentDomain.GetAssemblies()
@@ -243,6 +252,41 @@ namespace Distortion.Quest.Tests
             Assert.True(session.HasItem(second.id));
             Assert.True(session.HasItem(result.id));
             Assert.True(session.HasFlag("recipe.done"));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ChapterHandwritingComparisonCanBeCompletedAndSaved(bool useNoteOnNotebook)
+        {
+            var session = new QuestSession(chapter);
+            Assert.True(session.Navigate(chapter.FindView("room.desk_view")));
+            var notebook = session.CurrentView.hotspots.Single(p => p.hotspot.id == "desk.notebook");
+            Assert.False(session.IsPlacementVisible(notebook));
+
+            Assert.AreEqual(InteractionKind.Collected, session.Interact(Hotspot(session.CurrentView, "desk.note")).Kind);
+            Assert.True(session.IsPlacementVisible(notebook));
+            var sample = session.Interact(notebook.hotspot, useNoteOnNotebook ? "clue.note" : null);
+            Assert.AreEqual(useNoteOnNotebook ? InteractionKind.Applied : InteractionKind.Collected, sample.Kind);
+            Assert.True(session.HasItem("clue.handwriting_sample"));
+            Assert.AreEqual("sampled", session.Resolve(notebook.hotspot).id);
+            Assert.AreEqual(InteractionKind.Inspect, session.Interact(notebook.hotspot).Kind);
+            Assert.AreEqual(2, session.Inventory.Count);
+
+            var combination = useNoteOnNotebook
+                ? session.Combine("clue.handwriting_sample", "clue.note")
+                : session.Combine("clue.note", "clue.handwriting_sample");
+            Assert.AreEqual(InteractionKind.Applied, combination.Kind);
+            Assert.AreEqual("clue.handwriting_comparison", combination.Item.id);
+            Assert.True(session.HasItem("clue.note"));
+            Assert.True(session.HasItem("clue.handwriting_sample"));
+            Assert.True(session.HasFlag("clue.handwriting.compared"));
+            Assert.AreEqual(InteractionKind.Rejected, session.Combine("clue.note", "clue.handwriting_sample").Kind);
+            Assert.AreEqual(3, session.Inventory.Count);
+
+            var loaded = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            Assert.True(loaded.HasItem("clue.handwriting_comparison"));
+            Assert.True(loaded.HasFlag("clue.handwriting.compared"));
+            Assert.AreEqual("sampled", loaded.Resolve(notebook.hotspot).id);
         }
 
         [Test]

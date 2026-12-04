@@ -206,9 +206,12 @@ namespace Distortion.Quest
                 bool match = (recipe.first.id == firstId && recipe.second.id == secondId)
                     || (recipe.first.id == secondId && recipe.second.id == firstId);
                 if (!match) continue;
+                if (HasItem(recipe.result.id))
+                    return new InteractionResult(InteractionKind.Rejected, message: "Эти предметы уже были объединены.");
+                if (!AddItem(recipe.result))
+                    return new InteractionResult(InteractionKind.Rejected, message: "Не удалось объединить предметы.");
                 if (recipe.consumeFirst) State.inventory.Remove(recipe.first.id);
                 if (recipe.consumeSecond) State.inventory.Remove(recipe.second.id);
-                AddItem(recipe.result);
                 AddFlag(recipe.setFlag);
                 Changed?.Invoke();
                 return new InteractionResult(InteractionKind.Applied, recipe.result.title, recipe.feedback, recipe.result);

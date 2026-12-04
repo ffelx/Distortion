@@ -18,7 +18,7 @@ namespace Distortion
         private static readonly Color Paper = new Color32(242, 227, 200, 255);
         private static readonly Color Amber = new Color32(237, 182, 99, 255);
         private static readonly Color ButtonSurface = new Color32(73, 53, 38, 255);
-        private static readonly Color HitArea = new Color32(255, 255, 255, 1);
+        private static readonly Color HitArea = Color.clear;
 
         [SerializeField] private Texture2D background;
         [SerializeField] private AudioClip clickClip;
@@ -37,6 +37,11 @@ namespace Distortion
 
         private void Awake()
         {
+            if (clickClip == null) clickClip = UiAudioSettings.DefaultClick();
+            if (clickClip == null)
+                Debug.LogWarning("Не назначен звук кнопок: проверьте UiAudio.asset.", this);
+            else if (clickClip.loadState == AudioDataLoadState.Unloaded)
+                clickClip.LoadAudioData();
             menuSkin = new QuestSkin(PlayClick);
             font = menuSkin.Sans;
             if (eventSystem == null)
@@ -60,12 +65,56 @@ namespace Distortion
             menuControls.interactable = true;
             volumeSlider.SetValueWithoutNotify(volume);
             volumeLabel.text = $"{volume}%";
+            if (volumeSlider.TryGetComponent<Image>(out var sliderHit)) SetInvisibleHitArea(sliderHit);
             ApplySettingsSkin();
-            foreach (var button in menuControls.transform.parent.GetComponentsInChildren<Button>(true))
-                button.onClick.AddListener(PlayClick);
+            ApplyArtworkFeedback();
         }
 
         private void PlayClick() => QuestAudio.PlayClick(clickClip);
+
+        private void ApplyArtworkFeedback()
+        {
+            var artwork = (RectTransform)menuControls.transform;
+            var artworkTexture = artwork.GetComponent<RawImage>()?.texture as Texture2D ?? background;
+            if (artworkTexture == null) return;
+            Vector2 artworkSize = artwork.rect.size;
+            foreach (var button in artwork.GetComponentsInChildren<Button>(true))
+            {
+                if (button.TryGetComponent<Image>(out var hit)) SetInvisibleHitArea(hit);
+                Vector2[] outline = button.name switch
+                {
+                    "Играть" => new[] { new Vector2(193, 503), new Vector2(218, 486), new Vector2(388, 473),
+                        new Vector2(417, 615), new Vector2(217, 658), new Vector2(202, 643) },
+                    "Настройки" => new[] { new Vector2(516, 500), new Vector2(738, 478), new Vector2(793, 561),
+                        new Vector2(804, 610), new Vector2(773, 642), new Vector2(517, 635) },
+                    "Выход" => new[] { new Vector2(859, 489), new Vector2(916, 491), new Vector2(1111, 508),
+                        new Vector2(1102, 638), new Vector2(841, 628), new Vector2(838, 610) },
+                    _ => null
+                };
+                if (outline == null) continue;
+                var previous = button.transform.Find("Highlight");
+                if (previous != null) previous.gameObject.SetActive(false);
+
+                var buttonRect = (RectTransform)button.transform;
+                var size = buttonRect.rect.size;
+                var bounds = new Rect(buttonRect.anchoredPosition.x, -buttonRect.anchoredPosition.y, size.x, size.y);
+                var layer = QuestSkin.Rect(buttonRect, "Artwork feedback", 0, 0, size.x, size.y);
+                Center(layer, size);
+                var visual = QuestSkin.AttachGraphic<MenuArtworkFeedback>(layer);
+                visual.Configure(artworkTexture, bounds, artworkSize, outline);
+                visual.canvasRenderer.SetColor(new Color(1, 1, 1, 0));
+                button.targetGraphic = visual;
+                button.transition = Selectable.Transition.ColorTint;
+                var colors = button.colors;
+                colors.normalColor = new Color(1, 1, 1, 0);
+                colors.highlightedColor = Color.white;
+                colors.pressedColor = new Color(.82f, .82f, .82f, 1);
+                colors.selectedColor = new Color(1, 1, 1, .42f);
+                colors.disabledColor = new Color(1, 1, 1, 0);
+                colors.fadeDuration = .12f;
+                button.colors = colors;
+            }
+        }
 
         private void ApplySettingsSkin()
         {
@@ -169,22 +218,16 @@ namespace Distortion
                 ClosePlayOptions();
             }
             else if (settings.activeSelf)
-            {
-                PlayClick();
                 CloseSettings();
-            }
         }
 
         private void BuildMenu(RectTransform artwork)
         {
             menuControls = artwork.gameObject.AddComponent<CanvasGroup>();
 
-            Button play = AddArtworkButton(artwork, "Играть", new Rect(200, 477, 214, 172),
-                new Rect(43, 120, 126, 3), Play);
-            settingsButton = AddArtworkButton(artwork, "Настройки", new Rect(520, 481, 263, 158),
-                new Rect(31, 117, 152, 3), OpenSettings);
-            AddArtworkButton(artwork, "Выход", new Rect(844, 490, 263, 141),
-                new Rect(66, 98, 124, 3), Quit);
+            Button play = AddArtworkButton(artwork, "Играть", new Rect(200, 477, 214, 172), Play);
+            settingsButton = AddArtworkButton(artwork, "Настройки", new Rect(520, 481, 263, 158), OpenSettings);
+            AddArtworkButton(artwork, "Выход", new Rect(844, 490, 263, 141), Quit);
 
             eventSystem.firstSelectedGameObject = play.gameObject;
         }
@@ -224,6 +267,8 @@ namespace Distortion
 
         public void OpenSettings()
         {
+            if (launching || settings.activeSelf) return;
+            PlayClick();
             menuControls.interactable = false;
             settings.SetActive(true);
             eventSystem.SetSelectedGameObject(volumeSlider.gameObject);
@@ -231,6 +276,8 @@ namespace Distortion
 
         public void CloseSettings()
         {
+            if (!settings.activeSelf) return;
+            PlayClick();
             PlayerPrefs.Save();
             settings.SetActive(false);
             menuControls.interactable = true;
@@ -240,6 +287,7 @@ namespace Distortion
         public void Play()
         {
             if (playOptions != null || launching) return;
+            PlayClick();
             if (new SaveRepository().Load() == null)
             {
                 StartQuest(LaunchMode.NewGame);
@@ -301,6 +349,7 @@ namespace Distortion
         public void Quit()
         {
             if (launching) return;
+            PlayClick();
             launching = true;
             menuControls.interactable = false;
             StartCoroutine(QuitAfterClick());
@@ -316,20 +365,12 @@ namespace Distortion
 #endif
         }
 
-        private static Button AddArtworkButton(RectTransform parent, string name, Rect bounds,
-            Rect underlineBounds, UnityAction action)
+        private static Button AddArtworkButton(RectTransform parent, string name, Rect bounds, UnityAction action)
         {
             Image hit = AddImage(parent, name, bounds, HitArea, true);
-            Image underline = AddImage(hit.rectTransform, "Highlight", underlineBounds, Amber);
             Button button = hit.gameObject.AddComponent<Button>();
-            button.targetGraphic = underline;
-            var colors = button.colors;
-            colors.normalColor = Color.clear;
-            colors.highlightedColor = Color.white;
-            colors.pressedColor = new Color(1f, 1f, 1f, 0.45f);
-            colors.selectedColor = new Color(1f, 1f, 1f, 0.82f);
-            colors.disabledColor = Color.clear;
-            button.colors = colors;
+            button.targetGraphic = hit;
+            button.transition = Selectable.Transition.None;
             BindButton(button, action);
             return button;
         }
@@ -398,7 +439,16 @@ namespace Distortion
             var image = QuestSkin.AttachGraphic<Image>(AddRect(parent, name, bounds));
             image.color = color;
             image.raycastTarget = raycastTarget;
+            if (raycastTarget && color.a == 0) SetInvisibleHitArea(image);
             return image;
+        }
+
+        private static void SetInvisibleHitArea(Image image)
+        {
+            image.color = Color.clear;
+            image.raycastTarget = true;
+            image.alphaHitTestMinimumThreshold = 0;
+            image.canvasRenderer.cullTransparentMesh = false;
         }
 
         private static RectTransform AddRect(RectTransform parent, string name, Rect bounds)

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Note
   m_EditorClassIdentifier:
   id: "clue.note"
-  title: "Улика №1: записка"
+  title: "Записка"
   description: "Чья это записка? Почерк кажется знакомым, но я не помню, чтобы её писал."
   readableText: "«Не сдавай экзамен.\nЭто не то, чем кажется»"
   artwork: {fileID: 0}
