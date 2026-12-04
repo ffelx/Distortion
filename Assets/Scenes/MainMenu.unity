@@ -164,6 +164,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   background: {fileID: 2800000, guid: 31ced62ee01753a7a94a7c5f10952ab7, type: 3}
+  clickClip: {fileID: 8300000, guid: 43920e2087b7406cb7ac8f6287f9476a, type: 3}
   eventSystem: {fileID: 776259412}
   menuControls: {fileID: 781060256}
   settings: {fileID: 2026413137}

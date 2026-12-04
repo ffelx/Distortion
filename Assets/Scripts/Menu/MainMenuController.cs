@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
@@ -20,6 +21,7 @@ namespace Distortion
         private static readonly Color HitArea = new Color32(255, 255, 255, 1);
 
         [SerializeField] private Texture2D background;
+        [SerializeField] private AudioClip clickClip;
         [SerializeField, HideInInspector] private EventSystem eventSystem;
         [SerializeField, HideInInspector] private CanvasGroup menuControls;
         [SerializeField, HideInInspector] private GameObject settings;
@@ -35,7 +37,7 @@ namespace Distortion
 
         private void Awake()
         {
-            menuSkin = new QuestSkin();
+            menuSkin = new QuestSkin(PlayClick);
             font = menuSkin.Sans;
             if (eventSystem == null)
             {
@@ -59,7 +61,11 @@ namespace Distortion
             volumeSlider.SetValueWithoutNotify(volume);
             volumeLabel.text = $"{volume}%";
             ApplySettingsSkin();
+            foreach (var button in menuControls.transform.parent.GetComponentsInChildren<Button>(true))
+                button.onClick.AddListener(PlayClick);
         }
+
+        private void PlayClick() => QuestAudio.PlayClick(clickClip);
 
         private void ApplySettingsSkin()
         {
@@ -158,9 +164,15 @@ namespace Distortion
                 return;
 
             if (playOptions != null)
+            {
+                PlayClick();
                 ClosePlayOptions();
+            }
             else if (settings.activeSelf)
+            {
+                PlayClick();
                 CloseSettings();
+            }
         }
 
         private void BuildMenu(RectTransform artwork)
@@ -288,6 +300,15 @@ namespace Distortion
 
         public void Quit()
         {
+            if (launching) return;
+            launching = true;
+            menuControls.interactable = false;
+            StartCoroutine(QuitAfterClick());
+        }
+
+        private IEnumerator QuitAfterClick()
+        {
+            yield return new WaitForSecondsRealtime(clickClip != null ? Mathf.Min(clickClip.length + .03f, .25f) : .03f);
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

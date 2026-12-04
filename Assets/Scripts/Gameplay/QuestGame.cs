@@ -52,7 +52,7 @@ namespace Distortion.Quest
             cursor = new QuestCursor();
             audio = new QuestAudio(gameObject, chapter);
             ui = new QuestUI(chapter, ToggleInventory, TogglePerception, Back, ClearSelection, Pause,
-                Resume, ApplySelected, ExitToMenu, RequestSkipIntro, Navigate, ChooseItem);
+                Resume, ApplySelected, ExitToMenu, RequestSkipIntro, Navigate, ChooseItem, () => audio.Click());
             session.Changed += OnSessionChanged;
             room.Show(session.CurrentView, session);
             motion.Reset();
@@ -107,7 +107,11 @@ namespace Distortion.Quest
                     UpdateIntro(dt, false);
                     return;
                 }
-                if (escape) SkipIntro();
+                if (escape)
+                {
+                    audio.Click();
+                    SkipIntro();
+                }
                 else UpdateIntro(dt, click);
                 return;
             }
@@ -115,11 +119,16 @@ namespace Distortion.Quest
 
             if (keyboard?.iKey.wasPressedThisFrame == true)
             {
-                if (ui.Modal == ModalKind.None || ui.Modal == ModalKind.Inventory) ToggleInventory();
+                if (ui.Modal == ModalKind.None || ui.Modal == ModalKind.Inventory)
+                {
+                    audio.Click();
+                    ToggleInventory();
+                }
                 return;
             }
             if (escape)
             {
+                audio.Click();
                 if (ui.HasModal) Resume();
                 else if (!string.IsNullOrEmpty(selectedItem)) ClearSelection();
                 else Pause();
@@ -271,14 +280,12 @@ namespace Distortion.Quest
         {
             if (!CanUseHud() || destination == null || destination == session.CurrentView) return;
             bool previous = session.CanGoBack && session.State.backStack[session.State.backStack.Count - 1] == destination.id;
-            audio.Click();
             StartCoroutine(ChangeView(destination, previous, Vector2.zero));
         }
 
         private void Back()
         {
             if (!CanUseHud() || !session.CanGoBack) return;
-            audio.Click();
             StartCoroutine(ChangeView(null, true, Vector2.zero));
         }
 
@@ -329,7 +336,6 @@ namespace Distortion.Quest
             else if (!ui.HasModal)
             {
                 Activity();
-                audio.Click();
                 EndHover();
                 ui.ShowInventory();
             }
@@ -338,7 +344,6 @@ namespace Distortion.Quest
         private void ChooseItem(string itemId)
         {
             if (ui.Modal != ModalKind.Inventory || !session.HasItem(itemId)) return;
-            audio.Click();
             Activity();
             if (itemId == selectedItem)
             {
@@ -369,7 +374,6 @@ namespace Distortion.Quest
             if (!CanUseHud()) return;
             EndHover();
             Activity();
-            audio.Click();
             session.TogglePerception();
         }
 
@@ -387,7 +391,6 @@ namespace Distortion.Quest
             if (!ui.HasModal) return;
             bool inventory = ui.Modal == ModalKind.Inventory;
             if (inventory) selectedItem = null;
-            audio.Click();
             ui.CloseModal();
             if (inventory) ui.Refresh(session, selectedItem, "");
             Activity();
@@ -396,7 +399,6 @@ namespace Distortion.Quest
         private void ApplySelected()
         {
             if (ui.Modal != ModalKind.Inventory || !session.HasItem(selectedItem)) return;
-            audio.Click();
             ui.CloseModal();
             ui.Refresh(session, selectedItem, "");
             Activity();

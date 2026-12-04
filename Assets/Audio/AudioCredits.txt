@@ -1,0 +1,17 @@
+Audio sources — Искажение / Distortion
+
+All recordings listed below are available under CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+RoomNight.ogg
+- room small night — Yuval: https://freesound.org/people/Yuval/sounds/210091/
+- small clock in room — Yuval: https://freesound.org/people/Yuval/sounds/211192/
+Edited into a 60-second seamless mix, with EQ and level adjustments.
+
+PaperPickup.wav
+- Pickup_Note_02.wav — scholzi982: https://freesound.org/people/scholzi982/sounds/566188/
+Level, high-pass filter and edge fades adjusted.
+
+UIClick.wav
+- Menu or UI Click — avaol: https://freesound.org/people/avaol/sounds/862451/
+Level, high-pass filter and edge fades adjusted.

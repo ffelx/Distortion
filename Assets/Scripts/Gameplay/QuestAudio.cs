@@ -10,6 +10,8 @@ namespace Distortion.Quest
         private readonly AudioClip click;
         private readonly AudioClip pickup;
         private readonly AudioClip generatedAmbient, generatedClick, generatedPickup;
+        private static AudioSource clickSource;
+        private const float EffectVolume = .65f;
         private const int Rate = 22050;
 
         public QuestAudio(GameObject owner, QuestDefinition data)
@@ -22,14 +24,34 @@ namespace Distortion.Quest
             effects = owner.AddComponent<AudioSource>();
             effects.spatialBlend = 0;
             effects.playOnAwake = false;
-            effects.volume = .65f;
+            effects.volume = EffectVolume;
             ambient.clip = data.ambientClip != null ? data.ambientClip : (generatedAmbient = CreateAmbient());
             click = data.clickClip != null ? data.clickClip : (generatedClick = CreateEffect(false));
             pickup = data.pickupClip != null ? data.pickupClip : (generatedPickup = CreateEffect(true));
         }
 
         public void Start() { if (!ambient.isPlaying) ambient.Play(); }
-        public void Click(bool collect = false) => effects.PlayOneShot(collect ? pickup : click);
+        public void Click(bool collect = false)
+        {
+            if (collect) effects.PlayOneShot(pickup);
+            else PlayClick(click);
+        }
+
+        public static void PlayClick(AudioClip clip)
+        {
+            if (clip == null || !Application.isPlaying) return;
+            if (clickSource == null)
+            {
+                var root = new GameObject("Click Audio", typeof(AudioSource));
+                UnityEngine.Object.DontDestroyOnLoad(root);
+                clickSource = root.GetComponent<AudioSource>();
+                clickSource.playOnAwake = false;
+                clickSource.spatialBlend = 0;
+                clickSource.volume = EffectVolume;
+            }
+            clickSource.PlayOneShot(clip);
+        }
+
         public void SetPerception(Perception perception) => ambient.pitch = perception == Perception.Dima ? .94f : 1f;
 
         private static AudioClip CreateAmbient()

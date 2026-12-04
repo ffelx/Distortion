@@ -68,6 +68,6 @@ MonoBehaviour:
   shakeAmplitude: 0.035
   shakeDuration: 0.65
   spriteLitMaterial: {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
-  ambientClip: {fileID: 0}
-  clickClip: {fileID: 0}
-  pickupClip: {fileID: 0}
+  ambientClip: {fileID: 8300000, guid: e9b17077161643b2a1e45d4ff114d12c, type: 3}
+  clickClip: {fileID: 8300000, guid: 43920e2087b7406cb7ac8f6287f9476a, type: 3}
+  pickupClip: {fileID: 8300000, guid: 956023ab0bdd4bd283a949ed9018efaf, type: 3}

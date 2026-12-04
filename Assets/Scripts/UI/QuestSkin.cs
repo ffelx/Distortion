@@ -19,10 +19,12 @@ namespace Distortion.Quest
         public static readonly Color TransparentHit = new Color32(0, 0, 0, 1);
         public Font Sans { get; }
         public Font Serif { get; }
+        private readonly Action buttonSound;
         private Texture2D scrim, paper, edgeShade;
 
-        public QuestSkin()
+        public QuestSkin(Action buttonSound = null)
         {
+            this.buttonSound = buttonSound;
             Sans = Resources.Load<Font>("QuestSans") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Serif = Resources.Load<Font>("QuestSerif") ?? Sans;
         }
@@ -169,7 +171,11 @@ namespace Distortion.Quest
             colors.disabledColor = new Color(.55f, .55f, .55f, .75f);
             colors.fadeDuration = .09f;
             button.colors = colors;
-            button.onClick.AddListener(() => action?.Invoke());
+            button.onClick.AddListener(() =>
+            {
+                buttonSound?.Invoke();
+                action?.Invoke();
+            });
             return button;
         }
 

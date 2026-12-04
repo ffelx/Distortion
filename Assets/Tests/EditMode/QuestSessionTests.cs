@@ -116,6 +116,39 @@ namespace Distortion.Quest.Tests
         }
 
         [Test]
+        public void SkinButtonPlaysFeedbackOnceBeforeItsAction()
+        {
+            Type FindType(string name) => AppDomain.CurrentDomain.GetAssemblies()
+                .Select(assembly => assembly.GetType(name, false)).FirstOrDefault(type => type != null);
+            var skinType = FindType("Distortion.Quest.QuestSkin");
+            var styleType = FindType("Distortion.Quest.QuestButtonStyle");
+            Assert.NotNull(skinType);
+            Assert.NotNull(styleType);
+
+            var calls = new List<string>();
+            var root = new GameObject("Test canvas", typeof(RectTransform), typeof(Canvas));
+            var skin = (IDisposable)Activator.CreateInstance(skinType,
+                new object[] { (Action)(() => calls.Add("sound")) });
+            try
+            {
+                var button = skinType.GetMethod("Button").Invoke(skin, new object[]
+                {
+                    root.GetComponent<RectTransform>(), "Test", 0f, 0f, 160f, 48f,
+                    (Action)(() => calls.Add("action")), Enum.Parse(styleType, "Quiet"),
+                    null, false, 22, TextAnchor.MiddleCenter
+                });
+                var onClick = (UnityEngine.Events.UnityEvent)button.GetType().GetProperty("onClick").GetValue(button);
+                onClick.Invoke();
+                CollectionAssert.AreEqual(new[] { "sound", "action" }, calls);
+            }
+            finally
+            {
+                skin.Dispose();
+                Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
         public void NavigateToDeskCollectReadReturnAndPreventDuplicate()
         {
             var session = new QuestSession(chapter);

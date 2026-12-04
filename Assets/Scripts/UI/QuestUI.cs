@@ -14,7 +14,7 @@ namespace Distortion.Quest
     public sealed class QuestUI
     {
         private const float StageW = 1280, StageH = 720;
-        private readonly QuestSkin skin = new();
+        private readonly QuestSkin skin;
         private readonly RectTransform canvas, stage, hud;
         private readonly GameObject canvasObject, createdEventSystem;
         private readonly GraphicRaycaster raycaster;
@@ -47,8 +47,9 @@ namespace Distortion.Quest
 
         public QuestUI(QuestDefinition data, Action toggleInventory, Action togglePerception, Action goBack,
             Action clearSelection, Action pause, Action resume, Action applySelected, Action exitMenu, Action skipIntro,
-            Action<ViewDefinition> navigate, Action<string> chooseItem)
+            Action<ViewDefinition> navigate, Action<string> chooseItem, Action buttonSound = null)
         {
+            skin = new QuestSkin(buttonSound);
             this.clearSelection = clearSelection;
             this.resume = resume;
             this.applySelected = applySelected;
