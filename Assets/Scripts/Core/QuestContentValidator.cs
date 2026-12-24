@@ -103,6 +103,11 @@ namespace Distortion.Quest
                             errors.Add("Missing inspection text: " + key);
                         if (state.action == HotspotAction.Navigate && !KnownView(state.destination))
                             errors.Add("Unknown navigation destination: " + key);
+                        if (state.action == HotspotAction.Board &&
+                            (chapter.boardArtwork == null || string.IsNullOrWhiteSpace(chapter.boardPrompt) ||
+                             chapter.boardQuestions == null ||
+                             chapter.boardQuestions.Length != 4 || Array.Exists(chapter.boardQuestions, string.IsNullOrWhiteSpace)))
+                            errors.Add("Board needs artwork and four questions: " + key);
                         if (state.action == HotspotAction.Read)
                         {
                             var doc = state.reading;

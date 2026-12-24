@@ -44,10 +44,105 @@ namespace Distortion.Quest.Tests
         {
             CollectionAssert.IsEmpty(QuestContentValidator.Validate(chapter));
             Assert.AreEqual(45, chapter.hintDelay);
-            Assert.AreEqual(5, chapter.views.Length);
+            Assert.AreEqual(6, chapter.views.Length);
             Assert.IsNotNull(chapter.introLines);
             Assert.AreEqual(4, chapter.introLines.Length);
             Assert.True(chapter.introLines.All(line => !string.IsNullOrWhiteSpace(line)));
+        }
+
+        [TestCase("room.window_view")]
+        [TestCase("room.door_view")]
+        public void WardrobeAndBoardRemainAccessibleAcrossSave(string origin)
+        {
+            var session = new QuestSession(chapter);
+            var room = chapter.FindView(origin);
+            session.Navigate(room);
+            var wardrobe = session.Interact(Hotspot(room, "room.wardrobe")).Destination;
+            Assert.AreEqual("room.wardrobe_view", wardrobe.id);
+            Assert.AreEqual(InteractionKind.Board, session.Interact(Hotspot(room, "room.board")).Kind);
+            Assert.AreSame(room, session.CurrentView);
+            Assert.NotNull(chapter.boardArtwork);
+            Assert.AreEqual(4, chapter.boardQuestions.Distinct().Count());
+            Assert.True(session.Navigate(wardrobe));
+            Assert.AreEqual(InteractionKind.Board, session.Interact(Hotspot(wardrobe, "room.board")).Kind);
+            var safe = Hotspot(wardrobe, "wardrobe.safe");
+            Assert.AreEqual(InteractionKind.Inspect, session.Interact(safe).Kind);
+            HotspotDefinition Hanger() => wardrobe.hotspots.Single(p =>
+                p.hotspot.id == "wardrobe.hanger" && session.IsPlacementVisible(p)).hotspot;
+            var gap = wardrobe.hotspots.Single(p => p.hotspot.id == "wardrobe.empty");
+            Assert.True(session.IsPlacementVisible(gap));
+            Assert.AreEqual("Погоди... А где вещи Димы? Он же всегда тут жил... Не мог же он съехать...",
+                session.Resolve(gap.hotspot).hover);
+            Assert.AreEqual(InteractionKind.Inspect, session.Interact(Hanger()).Kind);
+            session.State.inventory.AddRange(new[] { "clue.note", "item.sweater" });
+            Assert.AreEqual(InteractionKind.Inspect, session.Interact(Hanger()).Kind);
+            Assert.True(session.HasItem("item.sweater"));
+            Assert.AreEqual(InteractionKind.Rejected, session.Interact(Hanger(), "clue.note").Kind);
+            Assert.False(session.HasFlag("HasSweaterHung"));
+            var result = session.Interact(Hanger(), "item.sweater");
+            Assert.AreEqual(InteractionKind.Applied, result.Kind);
+            Assert.AreEqual("Повешу пока сюда", result.Message);
+            session = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            Assert.True(session.HasFlag("HasSweaterHung"));
+            CollectionAssert.AreEqual(new[] { "clue.note" }, session.Inventory);
+            Assert.AreNotSame(wardrobe.background, wardrobe.variants.Single(v => session.HasFlag(v.requiredFlag)).artwork);
+            Assert.False(session.IsPlacementVisible(gap));
+            Assert.AreEqual("hung", session.Resolve(Hanger()).id);
+            StringAssert.Contains("видел Диму", session.Interact(Hanger()).Message);
+            Assert.AreEqual(InteractionKind.Inspect, session.Interact(Hanger()).Kind);
+            Assert.AreEqual(InteractionKind.Inspect, session.Interact(safe).Kind);
+            Assert.True(session.GoBack());
+            Assert.AreSame(room, session.CurrentView);
+        }
+
+        [Test]
+        public void BoardNotesSurviveSaveWithoutChangingStoryOrOldSaves()
+        {
+            var session = new QuestSession(chapter);
+            var notes = session.BoardNotes;
+            Assert.IsFalse(notes.CanUndo);
+            notes.Begin(20, 10, false);
+            notes.Move(240, 10);
+            notes.BreakLine();
+            notes.Move(400, 10);
+            int row = 10 * ChalkDrawing.Width;
+            Assert.AreEqual(255, notes[row + 120]);
+            Assert.AreEqual(0, notes[row + 320]);
+            Assert.AreEqual(255, notes[row + 400]);
+            notes.Begin(120, 10, true);
+            Assert.AreEqual(0, notes[row + 120]);
+            notes.Undo();
+            Assert.AreEqual(255, notes[row + 120]);
+            notes.Redo();
+            Assert.AreEqual(0, notes[row + 120]);
+            notes.Clear();
+            Assert.AreEqual(0, notes[row + 20]);
+            notes.Undo();
+            session.PrepareSave();
+            var loaded = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            Assert.AreEqual(255, loaded.BoardNotes[row + 20]);
+            Assert.AreEqual(0, loaded.BoardNotes[row + 120]);
+            Assert.IsEmpty(loaded.State.flags);
+            Assert.IsEmpty(loaded.Inventory);
+            Assert.IsFalse(loaded.BoardNotes.CanUndo);
+            Assert.AreEqual(0, new ChalkDrawing("chalk1:???")[0]);
+            Assert.AreEqual(0, new QuestSession(chapter).BoardNotes[row + 20]);
+        }
+
+        [Test]
+        public void ChalkClipsAtEdgesAndNewStrokeDiscardsRedo()
+        {
+            var pad = new ChalkDrawing();
+            pad.Begin(0, 0, false);
+            pad.Move(-5, 0);
+            pad.Move(ChalkDrawing.Width - 1, ChalkDrawing.Height - 1);
+            Assert.AreEqual(255, pad[0]);
+            Assert.AreEqual(0, pad[ChalkDrawing.Width - 1]);
+            Assert.AreEqual(255, pad[ChalkDrawing.Width * ChalkDrawing.Height - 1]);
+            pad.Undo();
+            Assert.AreEqual(0, pad[0]);
+            pad.Begin(10, 10, false);
+            Assert.False(pad.CanRedo);
         }
 
         [Test]
@@ -692,7 +787,16 @@ namespace Distortion.Quest.Tests
             var first = session.Interact(letterFirst ? letter : sweater);
             Assert.IsNull(session.Resolve(diary));
             Assert.AreEqual(InteractionKind.None, session.Interact(diary).Kind);
-            if (!letterFirst) session.State.inventory.Remove("item.sweater"); // hung later
+            if (!letterFirst)
+            {
+                var wardrobe = chapter.FindView("room.wardrobe_view");
+                Assert.True(session.Navigate(wardrobe));
+                var hanger = wardrobe.hotspots.Single(p => p.hotspot.id == "wardrobe.hanger" && session.IsPlacementVisible(p));
+                Assert.AreEqual(InteractionKind.Applied, session.Interact(hanger.hotspot, "item.sweater").Kind);
+                Assert.True(session.GoBack());
+                Assert.True(session.HasFlag("drawer.sweater.taken"));
+                Assert.False(session.HasItem("item.sweater"));
+            }
             session = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
             Assert.AreEqual(1, view.hotspots.Count(session.IsPlacementVisible));
             var second = session.Interact(letterFirst ? sweater : letter);

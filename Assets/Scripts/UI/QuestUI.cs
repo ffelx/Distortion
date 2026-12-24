@@ -9,7 +9,7 @@ using static Distortion.Quest.QuestSkin;
 
 namespace Distortion.Quest
 {
-    public enum ModalKind { None, Inventory, Inspection, Pause, Reading }
+    public enum ModalKind { None, Inventory, Inspection, Pause, Reading, Board, BoardZoom }
 
     public sealed class QuestUI
     {
@@ -297,6 +297,62 @@ namespace Distortion.Quest
             panel.anchoredPosition = new Vector2(0, -(StageH - panelHeight));
             skin.Button(panel, "Закрыть", StageW - padding - buttonWidth, (panelHeight - buttonHeight) / 2,
                 buttonWidth, buttonHeight, resume, QuestButtonStyle.Outlined, fontSize: 20);
+        }
+
+        public void ShowBoard(bool zoom = false)
+        {
+            var data = session.Definition;
+            if (data.boardArtwork == null || data.boardQuestions == null || data.boardQuestions.Length != 4)
+            {
+                Think("Не получается разобрать задачи.");
+                return;
+            }
+            BeginModal(zoom ? ModalKind.BoardZoom : ModalKind.Board, zoom ? .94f : .70f);
+            float width = zoom ? 1236 : 900;
+            float height = width * data.boardArtwork.height / data.boardArtwork.width;
+            var board = Rect(modal, "Chalkboard", (StageW - width) / 2, (StageH - height) / 2, width, height);
+            var art = AttachGraphic<RawImage>(board);
+            art.texture = data.boardArtwork;
+            art.raycastTarget = false;
+            var chalk = new Color32(238, 237, 223, 251);
+            var ochre = new Color32(231, 196, 137, 255);
+            var rule = new Color32(230, 224, 202, 55);
+            float left = zoom ? 60 : 54;
+            float textWidth = zoom ? 523 : 790;
+            float first = zoom ? 256 : 166;
+            float row = zoom ? 78 : 59;
+            var prompt = skin.Label(board, data.boardPrompt, left, zoom ? 42 : 26, textWidth,
+                zoom ? 197 : 131, zoom ? 34 : 29, chalk, customFont: skin.Handwriting);
+            prompt.lineSpacing = 1;
+            prompt.resizeTextForBestFit = true;
+            prompt.resizeTextMinSize = zoom ? 29 : 25;
+            prompt.resizeTextMaxSize = zoom ? 34 : 29;
+            Panel(board, "Chalk rule", left, first - 3, textWidth, 1, rule);
+            for (int i = 0; i < data.boardQuestions.Length; i++)
+            {
+                float y = first + i * row;
+                skin.Label(board, (i + 1) + ".", left, y, 49, row, zoom ? 42 : 33,
+                    ochre, customFont: skin.Handwriting);
+                skin.Label(board, data.boardQuestions[i], left + 54, y, textWidth - 54, row, zoom ? 39 : 31,
+                    chalk, customFont: skin.Handwriting);
+            }
+            if (zoom)
+            {
+                Panel(board, "Divider", 615, 55, 1, 510, rule);
+                skin.Label(board, "Черновик", 649, 39, 290, 61, 38, ochre, customFont: skin.Handwriting);
+                skin.Label(board, "ПКМ — ластик", 937, 43, 242, 56, 18, Muted, alignment: TextAnchor.MiddleRight);
+                Panel(board, "Drawing surface", 649, 104, 530, 420, new Color32(9, 13, 18, 68));
+                Panel(board, "Tools rule", 649, 524, 530, 1, rule);
+                BoardSketchpad.Mount(board, skin, session.BoardNotes);
+            }
+            else
+            {
+                skin.Button(board, "", 0, 0, width, height, () => ShowBoard(true));
+                skin.Button(modal, "Приблизить и открыть черновик", 395, 602, 490, 54,
+                    () => ShowBoard(true), QuestButtonStyle.Outlined, fontSize: 21);
+            }
+            skin.Button(modal, zoom ? "К доске" : "Назад", 22, zoom ? 1 : 18, 174, 46, resume,
+                QuestButtonStyle.Overlay, QuestGlyphKind.Back, align: TextAnchor.MiddleLeft);
         }
 
         public void ShowInventory()

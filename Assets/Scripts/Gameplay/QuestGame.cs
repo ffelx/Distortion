@@ -250,7 +250,8 @@ namespace Distortion.Quest
                 lastShake = Time.unscaledTime;
             }
             hovered = placement;
-            ui.ShowTip(state.title, state.hover, pointer);
+            bool hangerReady = placement.hotspot.id == "wardrobe.hanger" && heldItem == "item.sweater";
+            ui.ShowTip(state.title, hangerReady ? "Повесить свитер" : state.hover, pointer);
             cursor.Show(state.action, !string.IsNullOrEmpty(heldItem));
         }
 
@@ -273,6 +274,9 @@ namespace Distortion.Quest
             motion.StopShake();
             switch (result.Kind)
             {
+                case InteractionKind.Board:
+                    ui.ShowBoard();
+                    break;
                 case InteractionKind.Read:
                     if (result.Item != null) ui.ShowJournal(new ReadingSession(session, result.Reading), result.Item);
                     else ui.ShowReading(result.Reading, () => audio.Click(true));
@@ -396,6 +400,12 @@ namespace Distortion.Quest
         private void Resume()
         {
             if (!ui.HasModal) return;
+            if (ui.Modal == ModalKind.BoardZoom)
+            {
+                Save();
+                ui.ShowBoard();
+                return;
+            }
             ui.CloseModal();
             ui.Refresh(session, heldItem);
             Activity();
@@ -450,7 +460,9 @@ namespace Distortion.Quest
 
         private void Save()
         {
-            if (session != null) saveOk = saves.Save(session.State);
+            if (session == null) return;
+            session.PrepareSave();
+            saveOk = saves.Save(session.State);
         }
 
         private void OnApplicationPause(bool paused) { if (paused) Save(); }

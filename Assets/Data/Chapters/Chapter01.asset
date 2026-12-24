@@ -27,6 +27,14 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d1570a70000000000000000000000020, type: 2}
   - {fileID: 11400000, guid: adf0e25e40cc4fcda08e89d6c8c9be44, type: 2}
   - {fileID: 11400000, guid: df41c34773085cf9853a39af292d6b41, type: 2}
+  - {fileID: 11400000, guid: a21c5ef6684b5803a1270d7a1e293259, type: 2}
+  boardArtwork: {fileID: 2800000, guid: d07f829bdc7956009fa2fff3a3420ca3, type: 3}
+  boardPrompt: "Бросают два кубика, красный и синий. На гранях каждого — числа от 1 до 6. Сколько исходов подходит под каждое условие?"
+  boardQuestions:
+  - "Сумма очков равна 12."
+  - "Сумма очков равна 7."
+  - "Сумма очков равна 3."
+  - "Оба числа чётные."
   items:
   - {fileID: 11400000, guid: d1570a70000000000000000000000014, type: 2}
   - {fileID: 11400000, guid: 71f40163833049e7adfaad9a61e69f99, type: 2}

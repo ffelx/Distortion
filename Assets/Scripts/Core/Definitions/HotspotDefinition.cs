@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Distortion.Quest
 {
-    public enum HotspotAction { Inspect, Navigate, Collect, Hidden, Read }
+    public enum HotspotAction { Inspect, Navigate, Collect, Hidden, Read, Board }
 
     [Serializable]
     public sealed class ItemTransition

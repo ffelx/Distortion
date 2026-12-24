@@ -17,6 +17,7 @@ namespace Distortion.Quest
         public string chapterId;
         public bool introSeen;
         public string viewId;
+        public string boardSketch;
         public Perception perception;
         public List<string> inventory = new();
         public List<string> flags = new();

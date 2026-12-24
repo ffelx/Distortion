@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000003, type: 3}
+  m_Name: WardrobeView
+  m_EditorClassIdentifier:
+  id: "room.wardrobe_view"
+  title: "Шкаф"
+  background: {fileID: 2800000, guid: d5c6dc2201075ff38b1073f26eb959f8, type: 3}
+  variants:
+  - requiredFlag: "HasSweaterHung"
+    artwork: {fileID: 2800000, guid: b773481552965d5d9ce61da7bb6db3f2, type: 3}
+  hotspots:
+  - hotspot: {fileID: 11400000, guid: 266e7285f5b954ed96dd6760fa2abeb5, type: 2}
+    polygon:
+    - {x: 0.3560000, y: 0.0850000}
+    - {x: 0.4800000, y: 0.0850000}
+    - {x: 0.4800000, y: 0.2060000}
+    - {x: 0.3560000, y: 0.2060000}
+    priority: 16
+  - hotspot: {fileID: 11400000, guid: 4f3ffc69ac9a55c78709cf6efa6cdbf9, type: 2}
+    polygon:
+    - {x: 0.7940000, y: 0.1260000}
+    - {x: 1.0000000, y: 0.1260000}
+    - {x: 1.0000000, y: 0.4320000}
+    - {x: 0.7940000, y: 0.4320000}
+    priority: 16
+  - hotspot: {fileID: 11400000, guid: 9b044cacadba5c88939d36e7d5c0e020, type: 2}
+    polygon:
+    - {x: 0.3000000, y: 0.2440000}
+    - {x: 0.3650000, y: 0.2440000}
+    - {x: 0.3650000, y: 0.4200000}
+    - {x: 0.3000000, y: 0.4200000}
+    priority: 16
+    forbiddenFlag: "HasSweaterHung"
+  - hotspot: {fileID: 11400000, guid: 58f07374867e580e9abb8ed6f2eb69a5, type: 2}
+    polygon:
+    - {x: 0.2910000, y: 0.4210000}
+    - {x: 0.3690000, y: 0.4210000}
+    - {x: 0.3690000, y: 0.8060000}
+    - {x: 0.2910000, y: 0.8060000}
+    priority: 16
+    forbiddenFlag: "HasSweaterHung"
+  - hotspot: {fileID: 11400000, guid: 9b044cacadba5c88939d36e7d5c0e020, type: 2}
+    polygon:
+    - {x: 0.3040000, y: 0.2440000}
+    - {x: 0.3640000, y: 0.2440000}
+    - {x: 0.3640000, y: 0.7670000}
+    - {x: 0.3040000, y: 0.7670000}
+    priority: 16
+    requiredFlag: "HasSweaterHung"
+  links: []
+  ambientIntensity: 1
+  andreyAmbient: {r: 0.96, g: 0.98, b: 1, a: 1}
+  dimaAmbient: {r: 1, g: 0.90, b: 0.79, a: 1}
+  lights: []
+  idleHint: "На верхней полке стоит сейф."
+  idleHintAfterClue: "Что там написано на доске?"

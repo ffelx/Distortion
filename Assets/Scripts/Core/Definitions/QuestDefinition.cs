@@ -24,6 +24,9 @@ namespace Distortion.Quest
         [TextArea] public string awakeningThought;
         public ViewDefinition startView;
         public ViewDefinition[] views = Array.Empty<ViewDefinition>();
+        public Texture2D boardArtwork;
+        [TextArea] public string boardPrompt;
+        [TextArea] public string[] boardQuestions = Array.Empty<string>();
         public ItemDefinition[] items = Array.Empty<ItemDefinition>();
         public ItemRecipe[] recipes = Array.Empty<ItemRecipe>();
         [Min(1)] public float hintDelay = 45;

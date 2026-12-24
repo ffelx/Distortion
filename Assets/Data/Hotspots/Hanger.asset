@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000002, type: 3}
+  m_Name: Hanger
+  m_EditorClassIdentifier:
+  id: "wardrobe.hanger"
+  initialState: "initial"
+  states:
+  - id: "initial"
+    title: "Вешалка"
+    hover: "Пустая вешалка."
+    action: 0
+    inspection: "Пустая вешалка."
+    transitions:
+    - requiredItem: {fileID: 11400000, guid: 23b9ec4952ae595db341fad7e3f002d7, type: 2}
+      nextState: "hung"
+      consumeItem: 1
+      setFlag: "HasSweaterHung"
+      feedback: "Повешу пока сюда"
+  - id: "hung"
+    enterWhenFlag: "HasSweaterHung"
+    title: "Свитер"
+    hover: "Свитер из ящика."
+    action: 0
+    inspection: "Странно… А я вообще когда-нибудь видел Диму в этом свитере?"
+    transitions: []

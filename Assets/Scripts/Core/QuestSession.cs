@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Distortion.Quest
 {
-    public enum InteractionKind { None, Inspect, Navigate, Collected, Applied, Rejected, Read }
+    public enum InteractionKind { None, Inspect, Navigate, Collected, Applied, Rejected, Read, Board }
 
     public readonly struct InteractionResult
     {
@@ -175,11 +175,21 @@ namespace Distortion.Quest
 
         public bool CanChooseSecretEnding => HasFlag("HasReadDiary");
 
+        private ChalkDrawing drawing;
+        public ChalkDrawing BoardNotes => drawing ??= new ChalkDrawing(State.boardSketch);
+
+        public void PrepareSave()
+        {
+            if (drawing != null && drawing.Dirty) State.boardSketch = drawing.Encode();
+        }
+
         public InteractionResult Interact(HotspotDefinition hotspot, string selectedItem = null)
         {
             var state = Resolve(hotspot);
             if (state == null || state.action == HotspotAction.Hidden) return default;
 
+            if (state.action == HotspotAction.Board)
+                return new InteractionResult(InteractionKind.Board, state.title);
             if (!string.IsNullOrEmpty(selectedItem))
             {
                 if (!HasItem(selectedItem)) return new InteractionResult(InteractionKind.Rejected, state.title, "Этот предмет уже недоступен.");
