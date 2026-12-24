@@ -34,10 +34,11 @@ namespace Distortion.Quest
         [Min(.05f)] public float shakeDuration = .65f;
         [Header("Rendering")]
         public Material spriteLitMaterial;
-        [Header("Audio (optional overrides)")]
-        public AudioClip ambientClip;
-        public AudioClip clickClip;
-        public AudioClip pickupClip;
+        [Header("Audio (optional chapter settings)")]
+        public QuestAudioSettings audioSettings;
+        [HideInInspector] public AudioClip ambientClip;
+        [HideInInspector] public AudioClip clickClip;
+        [HideInInspector] public AudioClip pickupClip;
 
         public ViewDefinition FindView(string id) => Array.Find(views ?? Array.Empty<ViewDefinition>(), v => v != null && v.id == id);
         public ItemDefinition FindItem(string id) => Array.Find(items ?? Array.Empty<ItemDefinition>(), i => i != null && i.id == id);

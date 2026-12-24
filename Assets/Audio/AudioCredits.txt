@@ -3,11 +3,10 @@ Audio sources — Искажение / Distortion
 All recordings listed below are available under CC0 1.0 Universal.
 https://creativecommons.org/publicdomain/zero/1.0/
 
-RoomNight.ogg
-- room small night — Yuval: https://freesound.org/people/Yuval/sounds/210091/
-- small clock in room — Yuval: https://freesound.org/people/Yuval/sounds/211192/
-- 50Hz_Hum — nicola_ariutti: https://freesound.org/people/nicola_ariutti/sounds/335365/
-Edited into a 60-second seamless mix, with EQ and level adjustments. The lamp hum uses the recorded 50 Hz fundamental and its existing mid-frequency harmonics, balanced for small speakers.
+RoomTone.ogg — room small night — Yuval: https://freesound.org/people/Yuval/sounds/210091/
+ClockTick.ogg — small clock in room — Yuval: https://freesound.org/people/Yuval/sounds/211192/
+LampHum.ogg — 50Hz_Hum — nicola_ariutti: https://freesound.org/people/nicola_ariutti/sounds/335365/
+Separate looping tracks with EQ and level adjustments. The lamp hum uses the recorded 50 Hz fundamental and existing mid-frequency harmonics, balanced for small speakers. Room and clock loops last 60 seconds; the lamp loop lasts 20 seconds. AudioSettings.asset controls their individual levels. The original RoomNight.ogg mix remains available for legacy chapter settings.
 
 PaperPickup.wav
 - Pickup_Note_02.wav — scholzi982: https://freesound.org/people/scholzi982/sounds/566188/

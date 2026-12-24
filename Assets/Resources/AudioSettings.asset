@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d095784c2b694a7b87194701d45d4b26, type: 3}
+  m_Name: AudioSettings
+  m_EditorClassIdentifier: 
+  room: {fileID: 8300000, guid: 943f2066e45b4b149e0a98f8ab9a7d16, type: 3}
+  roomVolume: 0.04
+  clock: {fileID: 8300000, guid: 444bb96dccb04eb6b53a9bdca8a150d8, type: 3}
+  clockVolume: 0.36
+  lamp: {fileID: 8300000, guid: 1732907c8ef94f0cb1b0db6dbf5cea6a, type: 3}
+  lampVolume: 0.25
+  click: {fileID: 8300000, guid: 43920e2087b7406cb7ac8f6287f9476a, type: 3}
+  clickVolume: 0.65
+  paper: {fileID: 8300000, guid: 956023ab0bdd4bd283a949ed9018efaf, type: 3}
+  paperVolume: 0.65

@@ -18,7 +18,7 @@ MonoBehaviour:
   - id: "initial"
     enterWhenFlag: ""
     title: "Конспект"
-    hover: "Мой конспект. Здесь можно найти образец почерка."
+    hover: "Возьму пару строк для сравнения с запиской."
     inspection: ""
     action: 2
     important: 0
@@ -37,7 +37,7 @@ MonoBehaviour:
     enterWhenFlag: "clue.handwriting.sampled"
     title: "Конспект"
     hover: "Образец почерка уже у меня."
-    inspection: "Я сохранил несколько строк из конспекта. Теперь их можно сравнить с запиской."
+    inspection: "Строки из конспекта у меня. В инвентаре их можно сопоставить с запиской."
     action: 0
     important: 0
     destination: {fileID: 0}

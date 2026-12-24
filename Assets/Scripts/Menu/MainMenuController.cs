@@ -21,7 +21,7 @@ namespace Distortion
         private static readonly Color HitArea = Color.clear;
 
         [SerializeField] private Texture2D background;
-        [SerializeField] private AudioClip clickClip;
+        [SerializeField, HideInInspector] private AudioClip clickClip;
         [SerializeField, HideInInspector] private EventSystem eventSystem;
         [SerializeField, HideInInspector] private CanvasGroup menuControls;
         [SerializeField, HideInInspector] private GameObject settings;
@@ -31,17 +31,20 @@ namespace Distortion
 
         private Font font;
         private QuestSkin menuSkin;
+        private QuestAudioSettings audioSettings;
         private GameObject playOptions;
         private Text playStatus;
         private bool launching;
 
         private void Awake()
         {
-            if (clickClip == null) clickClip = UiAudioSettings.DefaultClick();
-            if (clickClip == null)
-                Debug.LogWarning("Не назначен звук кнопок: проверьте UiAudio.asset.", this);
-            else if (clickClip.loadState == AudioDataLoadState.Unloaded)
-                clickClip.LoadAudioData();
+            audioSettings = QuestAudioSettings.LoadDefault();
+            if (audioSettings == null && clickClip == null) clickClip = UiAudioSettings.DefaultClick();
+            AudioClip menuClick = MenuClick;
+            if (menuClick == null)
+                Debug.LogWarning("Не назначен звук кнопок: проверьте AudioSettings.asset.", this);
+            else if (menuClick.loadState == AudioDataLoadState.Unloaded)
+                menuClick.LoadAudioData();
             menuSkin = new QuestSkin(PlayClick);
             font = menuSkin.Sans;
             if (eventSystem == null)
@@ -70,7 +73,9 @@ namespace Distortion
             ApplyArtworkFeedback();
         }
 
-        private void PlayClick() => QuestAudio.PlayClick(clickClip);
+        private AudioClip MenuClick => audioSettings != null ? audioSettings.click : clickClip;
+        private void PlayClick() => QuestAudio.PlayClick(MenuClick,
+            audioSettings != null ? audioSettings.GetVolume(QuestAudioChannel.Click) : .65f);
 
         private void ApplyArtworkFeedback()
         {
@@ -165,7 +170,7 @@ namespace Distortion
             }
             canvasObject.GetComponent<Canvas>().renderMode = RenderMode.ScreenSpaceOverlay;
             var canvas = (RectTransform)canvasObject.transform;
-            var referenceSize = new Vector2(background.width, background.height);
+            var referenceSize = new Vector2(1280, 731);
             var scaler = canvasObject.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
@@ -357,7 +362,8 @@ namespace Distortion
 
         private IEnumerator QuitAfterClick()
         {
-            yield return new WaitForSecondsRealtime(clickClip != null ? Mathf.Min(clickClip.length + .03f, .25f) : .03f);
+            AudioClip clip = MenuClick;
+            yield return new WaitForSecondsRealtime(clip != null ? Mathf.Min(clip.length + .03f, .25f) : .03f);
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

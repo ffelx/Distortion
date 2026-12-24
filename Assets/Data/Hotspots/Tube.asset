@@ -17,27 +17,9 @@ MonoBehaviour:
   states:
   - id: "initial"
     enterWhenFlag: ""
-    title: "Пенал / тубус"
-    hover: "Закрытый кожаный пенал. Нужен ключ."
-    inspection: "На кожаном тубусе маленький замок. Пальцами не открыть. Нужен подходящий предмет."
-    action: 0
-    important: 0
-    destination: {fileID: 0}
-    item: {fileID: 0}
-    nextState: ""
-    setFlag: ""
-    transitions:
-    - requiredItem: {fileID: 11400000, guid: d1570a70000000000000000000000015, type: 2}
-      nextState: "opened"
-      consumeItem: 0
-      reward: {fileID: 0}
-      setFlag: "desk.tube.opened"
-      feedback: "Ключ подошёл. Замок тихо щёлкнул."
-  - id: "opened"
-    enterWhenFlag: ""
-    title: "Открытый пенал"
-    hover: "Замок открыт."
-    inspection: "Тубус открыт. Можно осмотреть содержимое."
+    title: "Пенал"
+    hover: "Старый кожаный пенал."
+    inspection: "Кожа на сгибах совсем потёрлась. Ношу его ещё со школы."
     action: 0
     important: 0
     destination: {fileID: 0}

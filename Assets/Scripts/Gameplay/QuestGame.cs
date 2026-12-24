@@ -91,6 +91,7 @@ namespace Distortion.Quest
             motion.Tick(dt);
             room.Tick(dt);
             ui.Tick(dt);
+            audio.Tick();
 
             var mouse = Mouse.current;
             var keyboard = Keyboard.current;

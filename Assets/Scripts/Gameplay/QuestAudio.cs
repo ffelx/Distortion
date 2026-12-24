@@ -5,108 +5,153 @@ namespace Distortion.Quest
 {
     public sealed class QuestAudio : IDisposable
     {
-        private readonly AudioSource ambient;
-        private readonly AudioSource effects;
-        private readonly AudioClip click;
-        private readonly AudioClip pickup;
-        private readonly AudioClip generatedAmbient, generatedClick, generatedPickup;
+        private readonly GameObject root;
+        private readonly AudioSource room, clock, lamp, paper;
+        private readonly QuestAudioSettings settings;
+        private readonly AudioClip legacyAmbient, legacyClick, legacyPickup;
         private static AudioSource clickSource;
-        private const float EffectVolume = .65f;
-        private const int Rate = 22050;
+        private bool started;
 
         public QuestAudio(GameObject owner, QuestDefinition data)
         {
-            ambient = owner.AddComponent<AudioSource>();
-            ambient.spatialBlend = 0;
-            ambient.loop = true;
-            ambient.playOnAwake = false;
-            ambient.volume = .85f;
-            effects = owner.AddComponent<AudioSource>();
-            effects.spatialBlend = 0;
-            effects.playOnAwake = false;
-            effects.volume = EffectVolume;
-            ambient.clip = data.ambientClip != null ? data.ambientClip : (generatedAmbient = CreateAmbient());
-            var configuredClick = data.clickClip != null ? data.clickClip : UiAudioSettings.DefaultClick();
-            click = configuredClick != null ? configuredClick : (generatedClick = CreateEffect(false));
-            pickup = data.pickupClip != null ? data.pickupClip : (generatedPickup = CreateEffect(true));
+            settings = data.audioSettings != null ? data.audioSettings : QuestAudioSettings.LoadDefault();
+            legacyAmbient = data.ambientClip;
+            legacyClick = data.clickClip != null ? data.clickClip : UiAudioSettings.DefaultClick();
+            legacyPickup = data.pickupClip;
+            if (settings == null)
+                Debug.LogWarning("Не найден AudioSettings.asset; используются старые звуковые настройки.", owner);
+
+            root = new GameObject("Quest Audio");
+            root.transform.SetParent(owner.transform, false);
+            room = CreateSource(root.transform, "Room tone", true);
+            clock = CreateSource(root.transform, "Clock", true);
+            lamp = CreateSource(root.transform, "Lamp", true);
+            paper = CreateSource(root.transform, "Paper pickup", false);
+            Tick();
         }
 
-        public void Start() { if (!ambient.isPlaying) ambient.Play(); }
+        public void Start()
+        {
+            started = true;
+            Tick();
+        }
+
+        public void Tick()
+        {
+            UpdateLoop(room, QuestAudioChannel.Room);
+            UpdateLoop(clock, QuestAudioChannel.Clock);
+            UpdateLoop(lamp, QuestAudioChannel.Lamp);
+            paper.volume = Volume(QuestAudioChannel.Paper);
+            if (clickSource != null)
+                clickSource.volume = Volume(QuestAudioChannel.Click);
+        }
+
+        private void UpdateLoop(AudioSource source, QuestAudioChannel channel)
+        {
+            AudioClip clip = Clip(channel);
+            if (source.clip != clip)
+            {
+                source.Stop();
+                source.clip = clip;
+            }
+            source.volume = Volume(channel);
+            if (started && clip != null && !source.isPlaying)
+                source.Play();
+        }
+
+        private AudioClip Clip(QuestAudioChannel channel)
+        {
+            if (settings != null) return settings.GetClip(channel);
+            return channel switch
+            {
+                QuestAudioChannel.Room => legacyAmbient,
+                QuestAudioChannel.Click => legacyClick,
+                QuestAudioChannel.Paper => legacyPickup,
+                _ => null
+            };
+        }
+
+        private float Volume(QuestAudioChannel channel)
+        {
+            if (settings != null) return settings.GetVolume(channel);
+            return channel switch
+            {
+                QuestAudioChannel.Room => .85f,
+                QuestAudioChannel.Click or QuestAudioChannel.Paper => .65f,
+                _ => 0f
+            };
+        }
+
         public void Click(bool collect = false)
         {
-            if (collect) effects.PlayOneShot(pickup);
-            else PlayClick(click);
+            if (collect)
+            {
+                AudioClip clip = Clip(QuestAudioChannel.Paper);
+                paper.volume = Volume(QuestAudioChannel.Paper);
+                if (clip != null && paper.volume > 0) paper.PlayOneShot(clip);
+            }
+            else PlayClick(Clip(QuestAudioChannel.Click), Volume(QuestAudioChannel.Click));
         }
 
-        public static void PlayClick(AudioClip clip)
+        public static void PlayClick(AudioClip clip, float volume)
         {
-            if (clip == null || !Application.isPlaying) return;
+            if (!Application.isPlaying) return;
+            volume = Mathf.Clamp01(volume);
+            if (clickSource != null) clickSource.volume = volume;
+            if (clip == null || volume <= 0) return;
             if (clickSource == null)
             {
-                var root = new GameObject("Click Audio", typeof(AudioSource));
-                UnityEngine.Object.DontDestroyOnLoad(root);
-                clickSource = root.GetComponent<AudioSource>();
-                clickSource.playOnAwake = false;
-                clickSource.spatialBlend = 0;
-                clickSource.volume = EffectVolume;
+                var obj = new GameObject("Click Audio", typeof(AudioSource));
+                UnityEngine.Object.DontDestroyOnLoad(obj);
+                clickSource = obj.GetComponent<AudioSource>();
+                Configure(clickSource, false);
             }
+            clickSource.volume = volume;
             clickSource.PlayOneShot(clip);
         }
 
-        public void SetPerception(Perception perception) => ambient.pitch = perception == Perception.Dima ? .94f : 1f;
-
-        private static AudioClip CreateAmbient()
+        public void SetPerception(Perception perception)
         {
-            const int seconds = 16;
-            float[] samples = new float[Rate * seconds];
-            var random = new System.Random(1202);
-            float wind = 0, hiss = 0;
-            for (int i = 0; i < samples.Length; i++)
-            {
-                float t = i / (float)Rate;
-                float noise = (float)(random.NextDouble() * 2 - 1);
-                wind = Mathf.Lerp(wind, noise, .006f);
-                hiss = Mathf.Lerp(hiss, noise, .06f);
-                float gust = .6f + .25f * Mathf.Sin(t * Mathf.PI / 4) + .15f * Mathf.Sin(t * Mathf.PI / 2);
-                float hum = Mathf.Sin(t * 50 * 2 * Mathf.PI) * .013f + Mathf.Sin(t * 100 * 2 * Mathf.PI) * .005f;
-                float tickT = t % 1f;
-                float tick = tickT < .055f ? Mathf.Exp(-tickT * 110) * (Mathf.Sin(tickT * 2 * Mathf.PI * 1450) * .052f + noise * .028f) : 0;
-                float edge = Mathf.Clamp01(Mathf.Min(t, seconds - t) * 4);
-                samples[i] = (wind * .48f + hiss * .032f) * gust * edge + hum + tick;
-            }
-            return Create("Night | wind, clock and lamp", samples);
+            float pitch = perception == Perception.Dima ? .94f : 1f;
+            room.pitch = clock.pitch = lamp.pitch = pitch;
         }
 
-        private static AudioClip CreateEffect(bool paper)
+        private static AudioSource CreateSource(Transform parent, string name, bool loop)
         {
-            int length = (int)(Rate * (paper ? .28f : .12f));
-            var random = new System.Random(paper ? 77 : 34);
-            float[] values = new float[length];
-            float low = 0;
-            for (int i = 0; i < length; i++)
-            {
-                float t = i / (float)Rate;
-                float noise = (float)(random.NextDouble() * 2 - 1);
-                low = Mathf.Lerp(low, noise, paper ? .18f : .5f);
-                float envelope = Mathf.Min(1, t * 200) * Mathf.Exp(-t * (paper ? 15 : 65));
-                values[i] = envelope * (paper ? (noise - low) * .14f + low * .19f
-                    : Mathf.Sin(t * 850 * 2 * Mathf.PI) * .075f + low * .13f);
-            }
-            return Create(paper ? "Paper rustle" : "Quiet click", values);
+            var obj = new GameObject(name, typeof(AudioSource));
+            obj.transform.SetParent(parent, false);
+            var source = obj.GetComponent<AudioSource>();
+            Configure(source, loop);
+            return source;
         }
 
-        private static AudioClip Create(string name, float[] samples)
+        private static void Configure(AudioSource source, bool loop)
         {
-            var clip = AudioClip.Create(name, samples.Length, 1, Rate, false);
-            clip.SetData(samples, 0);
-            return clip;
+            source.spatialBlend = 0;
+            source.playOnAwake = false;
+            source.loop = loop;
         }
+
+#if UNITY_EDITOR
+        public static void PlayPreview(AudioClip clip, float volume)
+        {
+            if (!Application.isPlaying || clip == null || volume <= 0) return;
+            var obj = new GameObject("Audio preview", typeof(AudioSource));
+            var source = obj.GetComponent<AudioSource>();
+            Configure(source, false);
+            source.clip = clip;
+            source.volume = Mathf.Clamp01(volume);
+            source.Play();
+            UnityEngine.Object.Destroy(obj, clip.length + .1f);
+        }
+#endif
 
         public void Dispose()
         {
-            if (ambient != null) ambient.Stop();
-            foreach (var clip in new[] { generatedAmbient, generatedClick, generatedPickup })
-                if (clip != null) UnityEngine.Object.Destroy(clip);
+            if (root == null) return;
+            foreach (var source in root.GetComponentsInChildren<AudioSource>())
+                source.Stop();
+            UnityEngine.Object.Destroy(root);
         }
     }
 }

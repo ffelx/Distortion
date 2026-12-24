@@ -211,23 +211,75 @@ namespace Distortion.Quest.Tests
         }
 
         [Test]
-        public void LockedTubeRejectsNoteAndAcceptsConfiguredFutureKey()
+        public void PencilCaseIsOnlyForInspectionAndCannotConsumeClues()
         {
             var session = new QuestSession(chapter);
-            session.Navigate(chapter.FindView("room.desk_view"));
-            session.Interact(Hotspot(session.CurrentView, "desk.note"));
+            Assert.True(session.Navigate(chapter.FindView("room.desk_view")));
             var tube = Hotspot(session.CurrentView, "desk.tube");
-            var rejected = session.Interact(tube, "clue.note");
-            Assert.AreEqual(InteractionKind.Rejected, rejected.Kind);
-            Assert.AreEqual("initial", session.Resolve(tube).id);
-            Assert.True(session.HasItem("clue.note"));
+            Assert.IsNull(chapter.FindItem("item.tube_key"));
+            Assert.AreEqual(1, tube.states.Length);
+            Assert.IsEmpty(session.Resolve(tube).transitions);
+            Assert.False(session.Resolve(tube).important);
+            var inspection = session.Interact(tube);
+            Assert.AreEqual(InteractionKind.Inspect, inspection.Kind);
+            Assert.IsNotEmpty(inspection.Message);
+            Assert.IsEmpty(session.Inventory);
 
-            session.State.inventory.Add("item.tube_key");
-            var applied = session.Interact(tube, "item.tube_key");
-            Assert.AreEqual(InteractionKind.Applied, applied.Kind);
-            Assert.AreEqual("opened", session.Resolve(tube).id);
-            Assert.True(session.HasItem("item.tube_key"));
-            Assert.True(session.HasFlag("desk.tube.opened"));
+            session.Interact(Hotspot(session.CurrentView, "desk.note"));
+            Assert.AreEqual(InteractionKind.Rejected, session.Interact(tube, "clue.note").Kind);
+            CollectionAssert.AreEqual(new[] { "clue.note" }, session.Inventory);
+            Assert.AreEqual(InteractionKind.Inspect, session.Interact(tube).Kind);
+            Assert.False(session.HasFlag("desk.tube.opened"));
+        }
+
+        [Test]
+        public void DeskArtworkAndTargetsMatchBeforeAndAfterPickup()
+        {
+            var session = new QuestSession(chapter);
+            var view = chapter.FindView("room.desk_view");
+            Assert.True(session.Navigate(view));
+            var collected = view.variants.Single(v => v.requiredFlag == chapter.firstClueFlag);
+            Assert.False(collected.restrictPerception);
+            Assert.AreNotSame(view.background, collected.artwork);
+            Assert.AreEqual(view.background.width, collected.artwork.width);
+            Assert.AreEqual(view.background.height, collected.artwork.height);
+
+            // Sample the same normalized polygons as RoomView, in source-image coordinates.
+            var probe = new GameObject("Desk click probe");
+            try
+            {
+                var collider = probe.AddComponent<PolygonCollider2D>();
+                Vector2 World(Vector2 uv) => new Vector2((uv.x - .5f) * 16f, (.5f - uv.y) * 9f);
+                string Target(float x, float y)
+                {
+                    string found = null;
+                    foreach (var placement in view.hotspots.Where(session.IsPlacementVisible))
+                    {
+                        collider.points = placement.polygon.Select(World).ToArray();
+                        Physics2D.SyncTransforms();
+                        if (!collider.OverlapPoint(World(new Vector2(x / 1792f, y / 1024f)))) continue;
+                        Assert.IsNull(found, "Overlapping desk objects");
+                        found = placement.hotspot.id;
+                    }
+                    return found;
+                }
+
+                Assert.AreEqual("desk.tube", Target(504, 561));
+                Assert.AreEqual("desk.mug", Target(705, 518));
+                Assert.AreEqual("desk.mug", Target(774, 512));
+                Assert.AreEqual("desk.note", Target(468, 672));
+                Assert.IsNull(Target(812, 632));
+                Assert.IsNull(Target(1370, 832));
+                Assert.IsFalse(session.HasFlag(collected.requiredFlag));
+                session.Interact(Hotspot(view, "desk.note"));
+                Assert.IsTrue(session.HasFlag(collected.requiredFlag));
+                Assert.IsNull(Target(468, 672));
+                Assert.AreEqual("desk.notebook", Target(812, 632));
+                session.TogglePerception();
+                Assert.AreEqual("desk.notebook", Target(812, 632));
+                Assert.IsNull(Target(468, 672));
+            }
+            finally { Object.DestroyImmediate(probe); }
         }
 
         [Test]

@@ -18,7 +18,7 @@ MonoBehaviour:
   - id: "initial"
     enterWhenFlag: ""
     title: "Стол"
-    hover: "Стол. На нем что-то написано..."
+    hover: "Под лампой лежит записка."
     inspection: ""
     action: 1
     important: 1

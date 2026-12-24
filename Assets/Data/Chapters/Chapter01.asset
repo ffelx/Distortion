@@ -27,7 +27,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d1570a70000000000000000000000020, type: 2}
   items:
   - {fileID: 11400000, guid: d1570a70000000000000000000000014, type: 2}
-  - {fileID: 11400000, guid: d1570a70000000000000000000000015, type: 2}
   - {fileID: 11400000, guid: 71f40163833049e7adfaad9a61e69f99, type: 2}
   - {fileID: 11400000, guid: f490deb59445491dbea9f6991a5ed8eb, type: 2}
   recipes:
