@@ -10,5 +10,7 @@ namespace Distortion.Quest
         [TextArea(2, 6)] public string description;
         [TextArea(2, 6)] public string readableText;
         public Texture2D artwork;
+        public bool handwritten;
+        public ReadingDefinition document;
     }
 }

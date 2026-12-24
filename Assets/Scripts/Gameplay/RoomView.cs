@@ -29,7 +29,8 @@ namespace Distortion.Quest
         private readonly List<Collider2D> hitResults = new();
         private readonly List<(RoomLight data, Light2D lamp)> lights = new();
         private GameObject root;
-        private SpriteRenderer artwork;
+        private SpriteRenderer artwork, detail, cover;
+        private float fadeLeft, fadeDuration;
         private Light2D global;
         private ViewDefinition view;
         private Color ambientTarget;
@@ -57,6 +58,8 @@ namespace Distortion.Quest
                 root.SetActive(false);
                 Object.Destroy(root);
             }
+            fadeLeft = 0;
+            cover = null;
             targets.Clear(); lookup.Clear(); lights.Clear();
             view = definition;
             root = new GameObject("View | " + view.title);
@@ -64,6 +67,15 @@ namespace Distortion.Quest
             root.SetActive(false);
             artwork = NewChild("Background").AddComponent<SpriteRenderer>();
             if (litMaterial != null) artwork.sharedMaterial = litMaterial;
+
+            detail = null;
+            if (view.detailView != null)
+            {
+                detail = NewChild("Detail | " + view.detailView.title).AddComponent<SpriteRenderer>();
+                detail.sharedMaterial = artwork.sharedMaterial;
+                detail.sortingOrder = artwork.sortingOrder + 1;
+                detail.transform.localPosition = ToWorld(view.detailCenter);
+            }
 
             global = NewLight("Ambient light");
             global.lightType = Light2D.LightType.Global;
@@ -127,27 +139,45 @@ namespace Distortion.Quest
             {
                 if (variant?.artwork == null) continue;
                 if (!string.IsNullOrEmpty(variant.requiredFlag) && !session.HasFlag(variant.requiredFlag)) continue;
+                if (!string.IsNullOrEmpty(variant.additionalFlag) && !session.HasFlag(variant.additionalFlag)) continue;
                 if (variant.restrictPerception && variant.perception != session.State.perception) continue;
                 chosen = variant.artwork;
             }
             return chosen;
         }
 
+        private void SetArtwork(SpriteRenderer layer, ViewDefinition source, QuestSession session, Vector2 size)
+        {
+            var texture = ResolveArtwork(source, session);
+            if (texture == null) return;
+            if (!sprites.TryGetValue(texture, out var sprite))
+            {
+                sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                    new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
+                sprites.Add(texture, sprite);
+            }
+            if (layer.sprite == sprite) return;
+            // Loading an already open drawer and picking up a note must not replay the unlock.
+            if (layer.sprite != null && layer.sprite.texture == source.background && source.openingSeconds > 0)
+            {
+                cover = NewChild("Closed drawer").AddComponent<SpriteRenderer>();
+                cover.sharedMaterial = layer.sharedMaterial;
+                cover.sprite = layer.sprite;
+                cover.transform.localPosition = layer.transform.localPosition;
+                cover.transform.localScale = layer.transform.localScale;
+                cover.sortingOrder = layer.sortingOrder + 1;
+                fadeLeft = fadeDuration = source.openingSeconds;
+            }
+            layer.sprite = sprite;
+            layer.transform.localScale = new Vector3(Width * size.x * 100 / texture.width,
+                Height * size.y * 100 / texture.height, 1);
+        }
+
         public void Refresh(QuestSession session)
         {
             if (view == null) return;
-            var selected = ResolveArtwork(view, session);
-            if (selected != null)
-            {
-                if (!sprites.TryGetValue(selected, out var sprite))
-                {
-                    sprite = Sprite.Create(selected, new Rect(0, 0, selected.width, selected.height),
-                        new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect);
-                    sprites.Add(selected, sprite);
-                }
-                artwork.sprite = sprite;
-                artwork.transform.localScale = new Vector3(Width * 100 / selected.width, Height * 100 / selected.height, 1);
-            }
+            SetArtwork(artwork, view, session, Vector2.one);
+            if (detail != null) SetArtwork(detail, view.detailView, session, view.detailSize);
             bool alternate = session.State.perception == Perception.Dima;
             lightPerception = session.State.perception;
             ambientTarget = alternate ? view.dimaAmbient : view.andreyAmbient;
@@ -161,7 +191,18 @@ namespace Distortion.Quest
             Physics2D.SyncTransforms();
         }
 
-        public void Tick(float deltaTime) => UpdateLighting(1 - Mathf.Exp(-deltaTime * 8f));
+        public void Tick(float deltaTime)
+        {
+            UpdateLighting(1 - Mathf.Exp(-deltaTime * 8f));
+            if (cover == null) return;
+            fadeLeft = Mathf.Max(0, fadeLeft - deltaTime);
+            cover.color = new Color(1, 1, 1, fadeLeft / fadeDuration);
+            if (fadeLeft <= 0)
+            {
+                Object.Destroy(cover.gameObject);
+                cover = null;
+            }
+        }
 
         private void UpdateLighting(float blend)
         {
@@ -175,7 +216,7 @@ namespace Distortion.Quest
         public HotspotPlacement Hit(Vector2 world, out bool important)
         {
             important = false;
-            if (view == null || layer < 0 || Mathf.Abs(world.x) > Width / 2 || Mathf.Abs(world.y) > Height / 2) return null;
+            if (fadeLeft > 0 || view == null || layer < 0 || Mathf.Abs(world.x) > Width / 2 || Mathf.Abs(world.y) > Height / 2) return null;
             Target best = null;
             hitResults.Clear();
             var filter = new ContactFilter2D { useTriggers = true };

@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000002, type: 3}
+  m_Name: DrawerLetter
+  m_EditorClassIdentifier:
+  id: "drawer.letter"
+  initialState: "initial"
+  requiredFlags:
+  - "drawer.open"
+  states:
+  - id: "initial"
+    title: "Письмо мамы"
+    hover: "Открыть конверт."
+    action: 2
+    item: {fileID: 11400000, guid: 19d9272d5a685275a37572a8ea6f24b8, type: 2}
+    nextState: "done"
+    setFlag: "drawer.letter.taken"
+    readOnPickup: 1
+    transitions: []
+  - id: "done"
+    action: 3
+    transitions: []

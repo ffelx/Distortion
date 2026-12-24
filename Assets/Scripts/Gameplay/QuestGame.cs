@@ -118,6 +118,11 @@ namespace Distortion.Quest
             }
             if (transition || exiting) return;
 
+            if (ui.Modal == ModalKind.Reading && keyboard?.spaceKey.wasPressedThisFrame == true && !escape)
+            {
+                ui.RevealReading();
+                return;
+            }
             if (keyboard?.iKey.wasPressedThisFrame == true)
             {
                 if (ui.Modal == ModalKind.None || ui.Modal == ModalKind.Inventory)
@@ -158,7 +163,13 @@ namespace Distortion.Quest
             if (!ui.HasModal && Time.unscaledTime >= nextHint)
             {
                 var view = session.CurrentView;
-                ui.Think(session.HasFlag(chapter.firstClueFlag) && !string.IsNullOrWhiteSpace(view.idleHintAfterClue)
+                if (view.id == "room.nightstand_view" && session.HasFlag("drawer.open"))
+                {
+                    if (session.HasFlag("drawer.diary.taken"))
+                        ui.Think(session.CanChooseSecretEnding ? "В ящике больше ничего нет." : "Можно прочитать дневник в инвентаре.", 7, true);
+                    else ui.Think("Надо осмотреть содержимое ящика.", 7, true);
+                }
+                else ui.Think(session.HasFlag(chapter.firstClueFlag) && !string.IsNullOrWhiteSpace(view.idleHintAfterClue)
                     ? view.idleHintAfterClue : view.idleHint, 7, true);
                 nextHint = Time.unscaledTime + chapter.hintDelay;
             }
@@ -254,11 +265,18 @@ namespace Distortion.Quest
         {
             var result = session.Interact(placement.hotspot, heldItem);
             if (result.Kind == InteractionKind.None) return;
-            audio.Click(result.Kind == InteractionKind.Collected);
+            var source = session.CurrentView.detailView != null ? session.CurrentView.detailView : session.CurrentView;
+            if (result.Kind == InteractionKind.Applied && placement.hotspot.id == "drawer.lock" && source.openingClip != null)
+                audio.PlayObject(source.openingClip);
+            else audio.Click(result.Kind == InteractionKind.Collected || (result.Kind == InteractionKind.Read && result.Item != null));
             EndHover();
             motion.StopShake();
             switch (result.Kind)
             {
+                case InteractionKind.Read:
+                    if (result.Item != null) ui.ShowJournal(new ReadingSession(session, result.Reading), result.Item);
+                    else ui.ShowReading(result.Reading, () => audio.Click(true));
+                    break;
                 case InteractionKind.Navigate:
                     if (result.Destination != null) StartCoroutine(ChangeView(result.Destination, false, focus));
                     break;
@@ -270,7 +288,8 @@ namespace Distortion.Quest
                     break;
                 case InteractionKind.Applied:
                     ClearSelection();
-                    ui.ShowInspection(result.Title, result.Message, result.Item);
+                    if (result.Item != null || !string.IsNullOrWhiteSpace(result.Message))
+                        ui.ShowInspection(result.Title, result.Message, result.Item);
                     break;
                 case InteractionKind.Rejected:
                     ui.Think(result.Message, 4);
@@ -385,6 +404,14 @@ namespace Distortion.Quest
         private void ApplyItem(string itemId)
         {
             if (ui.Modal != ModalKind.Inventory || !session.HasItem(itemId)) return;
+            var item = chapter.FindItem(itemId);
+            if (item != null && item.document != null)
+            {
+                ui.CloseModal();
+                ui.ShowJournal(session.OpenInventoryDocument(itemId), item);
+                Activity();
+                return;
+            }
             if (heldItem == itemId)
             {
                 heldItem = null;

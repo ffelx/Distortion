@@ -82,6 +82,11 @@ namespace Distortion.Quest
             };
         }
 
+        public void PlayObject(AudioClip clip)
+        {
+            if (clip != null) PlayClick(clip, Volume(QuestAudioChannel.Click));
+        }
+
         public void Click(bool collect = false)
         {
             if (collect)

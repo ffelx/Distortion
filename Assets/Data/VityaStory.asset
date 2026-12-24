@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f2d5736a44248b6beab1ebb1a4f1fdb, type: 3}
+  m_Name: VityaStory
+  m_EditorClassIdentifier:
+  spread: {fileID: 2800000, guid: 5a9605e1e3ba4ac6bc02e9fb6e880839, type: 3}
+  illustration: {fileID: 2800000, guid: d3ecfbab48574e769c7f230ea7823dc9, type: 3}
+  heading: "Витя и Рыцарь"
+  pages:
+  - "Мальчик Витя боялся темноты. И тогда он придумал друга – сильного и смелого Рыцаря.\n\nРыцарь всегда говорил: \"Я всегда рядом. Только не выходи из комнаты. Там я не смогу тебя защитить\"."
+  readFlag: "HasReadBook"
+  openingThought: "Это же любимая книга Димы. Он постоянно что-то писал на полях."
+  marginNote: "Я ведь просто хочу\nтебя защитить…"
+  marginFlag: "book.margin.inspected"
+  firstThought: "Странно... Этот почерк... Он же почти как мой. Дима всегда так писал?"
+  secondsPerCharacter: 0.03
+  hiddenItem: {fileID: 11400000, guid: 866b0d7ea9594a1799f9ef16245582b8, type: 2}
+  claimedFlag: "book.small_key.taken"
+  pageHint: "Под рисунком что-то спрятано…"

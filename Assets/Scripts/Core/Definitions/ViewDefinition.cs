@@ -23,6 +23,7 @@ namespace Distortion.Quest
     [Serializable]
     public sealed class ArtworkVariant
     {
+        public string additionalFlag;
         public string requiredFlag;
         public bool restrictPerception;
         public Perception perception;
@@ -55,6 +56,12 @@ namespace Distortion.Quest
         public string id;
         public string title;
         public Texture2D background;
+        [Tooltip("Optional detail drawn inside this view, in normalized top-left coordinates.")]
+        public ViewDefinition detailView;
+        public Vector2 detailCenter;
+        public Vector2 detailSize;
+        [Min(0)] public float openingSeconds;
+        public AudioClip openingClip;
         public ArtworkVariant[] variants = Array.Empty<ArtworkVariant>();
         public HotspotPlacement[] hotspots = Array.Empty<HotspotPlacement>();
         public ViewLink[] links = Array.Empty<ViewLink>();

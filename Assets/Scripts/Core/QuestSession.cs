@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Distortion.Quest
 {
-    public enum InteractionKind { None, Inspect, Navigate, Collected, Applied, Rejected }
+    public enum InteractionKind { None, Inspect, Navigate, Collected, Applied, Rejected, Read }
 
     public readonly struct InteractionResult
     {
@@ -12,11 +12,12 @@ namespace Distortion.Quest
         public readonly string Message;
         public readonly ItemDefinition Item;
         public readonly ViewDefinition Destination;
+        public readonly ReadingDefinition Reading;
 
         public InteractionResult(InteractionKind kind, string title = "", string message = "",
-            ItemDefinition item = null, ViewDefinition destination = null)
+            ItemDefinition item = null, ViewDefinition destination = null, ReadingDefinition reading = null)
         {
-            Kind = kind; Title = title; Message = message; Item = item; Destination = destination;
+            Kind = kind; Title = title; Message = message; Item = item; Destination = destination; Reading = reading;
         }
     }
 
@@ -106,6 +107,8 @@ namespace Distortion.Quest
         public HotspotState Resolve(HotspotDefinition hotspot)
         {
             if (hotspot == null) return null;
+            foreach (var flag in hotspot.requiredFlags ?? Array.Empty<string>())
+                if (!HasFlag(flag)) return null;
             var states = hotspot.states ?? Array.Empty<HotspotState>();
             var record = State.objects.Find(s => s.hotspotId == hotspot.id);
             if (record != null)
@@ -148,6 +151,30 @@ namespace Distortion.Quest
             return true;
         }
 
+        internal bool ClaimReadingItem(ReadingDefinition document)
+        {
+            if (string.IsNullOrWhiteSpace(document.claimedFlag) || HasFlag(document.claimedFlag)
+                || !AddItem(document.hiddenItem)) return false;
+            AddFlag(document.claimedFlag);
+            Changed?.Invoke();
+            return true;
+        }
+
+        // A pickup preview or automatic inventory selection must not unlock the ending.
+        public ReadingSession OpenInventoryDocument(string id)
+        {
+            if (!HasItem(id)) return null;
+            var item = Definition.FindItem(id);
+            if (item == null || item.document == null) return null;
+            var document = item.document;
+            var reading = new ReadingSession(this, document);
+            if (!string.IsNullOrEmpty(document.inventoryOpenFlag))
+                SetFlag(document.inventoryOpenFlag);
+            return reading;
+        }
+
+        public bool CanChooseSecretEnding => HasFlag("HasReadDiary");
+
         public InteractionResult Interact(HotspotDefinition hotspot, string selectedItem = null)
         {
             var state = Resolve(hotspot);
@@ -172,6 +199,12 @@ namespace Distortion.Quest
 
             switch (state.action)
             {
+                case HotspotAction.Read:
+                    var doc = state.reading;
+                    if (doc == null || doc.pages == null || doc.pages.Length == 0 ||
+                        Array.Exists(doc.pages, string.IsNullOrWhiteSpace))
+                        return new InteractionResult(InteractionKind.Rejected, state.title, "Не получается разобрать текст.");
+                    return new InteractionResult(InteractionKind.Read, state.title, reading: doc);
                 case HotspotAction.Navigate:
                     return new InteractionResult(InteractionKind.Navigate, state.title, destination: state.destination);
                 case HotspotAction.Collect:
@@ -181,6 +214,9 @@ namespace Distortion.Quest
                     Enter(hotspot, state.nextState);
                     AddFlag(state.setFlag);
                     Changed?.Invoke();
+                    if (added && state.readOnPickup && state.item.document != null)
+                        return new InteractionResult(InteractionKind.Read, state.item.title, item: state.item,
+                            reading: state.item.document);
                     return added ? new InteractionResult(InteractionKind.Collected, state.item.title, state.item.description, state.item)
                         : default;
                 case HotspotAction.Inspect:

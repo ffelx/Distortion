@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   id: "clue.handwriting_comparison"
   title: "Совпадение почерков"
-  description: "Наклон букв и штрихи похожи. Записка могла быть написана моей рукой, но я этого не помню."
-  readableText: "Почерк в записке похож на мой.\nНадо выяснить, кто её оставил."
+  description: "Но кто тогда оставил записку? И почему мне нельзя идти на экзамен?"
+  readableText: "В записке и в конспекте\nодинаковый наклон букв."
   artwork: {fileID: 0}
+  handwritten: 1

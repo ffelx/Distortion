@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000003, type: 3}
+  m_Name: ShelfView
+  m_EditorClassIdentifier:
+  id: "room.shelf_view"
+  title: "Книжная полка"
+  background: {fileID: 2800000, guid: f6cd845d26874d68a66badb8dbad8e6a, type: 3}
+  variants: []
+  hotspots:
+  - hotspot: {fileID: 11400000, guid: 218b3b20ce6445668a1dbb62a2529a51, type: 2}
+    polygon:
+    - {x: 0.349000, y: 0.090000}
+    - {x: 0.434000, y: 0.081000}
+    - {x: 0.458000, y: 0.120000}
+    - {x: 0.457000, y: 0.875000}
+    - {x: 0.402000, y: 0.890000}
+    - {x: 0.383000, y: 0.980000}
+    - {x: 0.351000, y: 0.974000}
+    - {x: 0.363000, y: 0.884000}
+    - {x: 0.348000, y: 0.880000}
+    priority: 15
+  links: []
+  ambientIntensity: 1
+  andreyAmbient: {r: 0.95, g: 0.98, b: 1, a: 1}
+  dimaAmbient: {r: 1, g: 0.9, b: 0.79, a: 1}
+  lights:
+  - label: "Desk lamp"
+    position: {x: 0.25, y: 0.95}
+    radius: 5
+    angle: 360
+    intensity: 0.1
+    andrey: {r: 1, g: 0.74, b: 0.43, a: 1}
+    dima: {r: 0.84, g: 0.64, b: 0.38, a: 1}
+  idleHint: "Красная закладка… Кто-то остановился на этой странице."
+  idleHintAfterClue: "На корешке старой книги изображён рыцарь."

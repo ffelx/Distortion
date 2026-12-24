@@ -14,7 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   id: "room.desk_view"
   title: "Стол · осмотр"
-  background: {fileID: 2800000, guid: d1570a70000000000000000000000010, type: 3}
+  background: {fileID: 2800000, guid: e88098eb212246d09afca250eadcdc4e, type: 3}
+  detailView: {fileID: 11400000, guid: df41c34773085cf9853a39af292d6b41, type: 2}
+  detailCenter: {x: 0.75, y: 0.75}
+  detailSize: {x: 0.5, y: 0.5}
   variants:
   - requiredFlag: "clue.note.collected"
     restrictPerception: 0
@@ -82,6 +85,60 @@ MonoBehaviour:
     - {x: 0.3560268, y: 0.6044922}
     priority: 12
     requiredFlag: "clue.note.collected"
+  - hotspot: {fileID: 11400000, guid: 18305229492f470686fa13a3381e8b96, type: 2}
+    polygon:
+    - {x: 0.220000, y: 0.005000}
+    - {x: 0.813000, y: 0.005000}
+    - {x: 0.813000, y: 0.227000}
+    - {x: 0.345000, y: 0.227000}
+    - {x: 0.337000, y: 0.196000}
+    - {x: 0.302000, y: 0.202000}
+    - {x: 0.297000, y: 0.227000}
+    - {x: 0.220000, y: 0.227000}
+    priority: 15
+  - hotspot: {fileID: 11400000, guid: 981f7b1824e553728f8f8f0e53b12333, type: 2}
+    polygon:
+    - {x: 0.63950893, y: 0.78320312}
+    - {x: 0.88560268, y: 0.78320312}
+    - {x: 0.88504464, y: 0.91503906}
+    - {x: 0.63950893, y: 0.91503906}
+    priority: 32
+  - hotspot: {fileID: 11400000, guid: c8fe9f2bf1515e0ba98a00e6775ade08, type: 2}
+    polygon:
+    - {x: 0.66685268, y: 0.80957031}
+    - {x: 0.69866071, y: 0.79687500}
+    - {x: 0.73325893, y: 0.80078125}
+    - {x: 0.76450893, y: 0.78515625}
+    - {x: 0.78683036, y: 0.79785156}
+    - {x: 0.81919643, y: 0.86132812}
+    - {x: 0.81919643, y: 0.88281250}
+    - {x: 0.68191964, y: 0.88281250}
+    priority: 32
+  - hotspot: {fileID: 11400000, guid: fb1df42dc54d5af7853c2c569c524b36, type: 2}
+    polygon:
+    - {x: 0.80133929, y: 0.81738281}
+    - {x: 0.86774554, y: 0.83496094}
+    - {x: 0.88281250, y: 0.88281250}
+    - {x: 0.81975446, y: 0.88281250}
+    - {x: 0.81808036, y: 0.86816406}
+    - {x: 0.80803571, y: 0.84667969}
+    priority: 32
+  - hotspot: {fileID: 11400000, guid: 79b79423de115693a397b866af145924, type: 2}
+    polygon:
+    - {x: 0.71763393, y: 0.80566406}
+    - {x: 0.80636161, y: 0.81835938}
+    - {x: 0.79910714, y: 0.88085938}
+    - {x: 0.69140625, y: 0.88281250}
+    - {x: 0.68805804, y: 0.87109375}
+    priority: 32
+  - hotspot: {fileID: 11400000, guid: 10edf16190565eedb3fa0c48ba1f4d06, type: 2}
+    polygon:
+    - {x: 0.65513393, y: 0.88476562}
+    - {x: 0.92857143, y: 0.88476562}
+    - {x: 0.92633929, y: 0.99218750}
+    - {x: 0.65513393, y: 0.99218750}
+    priority: 32
+    requiredFlag: "drawer.open"
   links: []
   ambientIntensity: 0.97
   andreyAmbient: {r: 0.92, g: 0.97, b: 1, a: 1}

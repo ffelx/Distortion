@@ -25,10 +25,16 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d1570a7000000000000000000000001e, type: 2}
   - {fileID: 11400000, guid: d1570a7000000000000000000000001f, type: 2}
   - {fileID: 11400000, guid: d1570a70000000000000000000000020, type: 2}
+  - {fileID: 11400000, guid: adf0e25e40cc4fcda08e89d6c8c9be44, type: 2}
+  - {fileID: 11400000, guid: df41c34773085cf9853a39af292d6b41, type: 2}
   items:
   - {fileID: 11400000, guid: d1570a70000000000000000000000014, type: 2}
   - {fileID: 11400000, guid: 71f40163833049e7adfaad9a61e69f99, type: 2}
   - {fileID: 11400000, guid: f490deb59445491dbea9f6991a5ed8eb, type: 2}
+  - {fileID: 11400000, guid: 866b0d7ea9594a1799f9ef16245582b8, type: 2}
+  - {fileID: 11400000, guid: 23b9ec4952ae595db341fad7e3f002d7, type: 2}
+  - {fileID: 11400000, guid: 19d9272d5a685275a37572a8ea6f24b8, type: 2}
+  - {fileID: 11400000, guid: bb31fb13e5cc5db5b2ffdac64870a4c8, type: 2}
   recipes:
   - first: {fileID: 11400000, guid: d1570a70000000000000000000000014, type: 2}
     second: {fileID: 11400000, guid: 71f40163833049e7adfaad9a61e69f99, type: 2}
@@ -36,7 +42,7 @@ MonoBehaviour:
     consumeFirst: 0
     consumeSecond: 0
     setFlag: "clue.handwriting.compared"
-    feedback: "Почерк похож на мой. Но я не помню, чтобы писал эту записку."
+    feedback: "Почерк действительно похож… Совпадение?"
   hintDelay: 45
   firstClueFlag: "clue.note.collected"
   enablePerception: 1

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   id: "room.window_view"
   title: "Комната · окно"
-  background: {fileID: 2800000, guid: d1570a7000000000000000000000000f, type: 3}
+  background: {fileID: 2800000, guid: 02e228940288408a8920774bb9ff92ce, type: 3}
   variants:
   - requiredFlag: "clue.note.collected"
     restrictPerception: 0
@@ -58,6 +58,22 @@ MonoBehaviour:
     - {x: 1, y: 1}
     - {x: 0.63772, y: 1}
     priority: 3
+  - hotspot: {fileID: 11400000, guid: 18305229492f470686fa13a3381e8b96, type: 2}
+    polygon:
+    - {x: 0.002000, y: 0.003000}
+    - {x: 0.208000, y: 0.003000}
+    - {x: 0.216000, y: 0.304000}
+    - {x: 0.002000, y: 0.282000}
+    priority: 15
+  - hotspot: {fileID: 11400000, guid: 10edf16190565eedb3fa0c48ba1f4d06, type: 2}
+    polygon:
+    - {x: 0.27426160, y: 0.70253165}
+    - {x: 0.31525015, y: 0.63818565}
+    - {x: 0.31404461, y: 0.73523207}
+    - {x: 0.29596142, y: 0.74894515}
+    - {x: 0.27968656, y: 0.78059072}
+    - {x: 0.27546715, y: 0.80063291}
+    priority: 32
   links:
   - label: "К двери"
     destination: {fileID: 11400000, guid: d1570a7000000000000000000000001f, type: 2}
@@ -82,4 +98,4 @@ MonoBehaviour:
     andrey: {r: 0.24, g: 0.52, b: 1, a: 1}
     dima: {r: 0.75, g: 0.62, b: 0.43, a: 1}
   idleHint: "Стол под лампой… Кажется, на нём лежит что-то белое."
-  idleHintAfterClue: "Записка уже у меня. Нужно проверить дверь и подумать, зачем Дима её оставил."
+  idleHintAfterClue: "Над столом книжная полка. Там что-то торчит между книгами."

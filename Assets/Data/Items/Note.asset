@@ -14,6 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   id: "clue.note"
   title: "Записка"
-  description: "Чья это записка? Почерк кажется знакомым, но я не помню, чтобы её писал."
+  description: "Кто оставил эту записку? Почерк кажется знакомым…"
   readableText: "«Не сдавай экзамен.\nЭто не то, чем кажется»"
   artwork: {fileID: 0}
+  handwritten: 1

@@ -28,6 +28,12 @@ namespace Distortion.Quest
                 if (item == null) { errors.Add("Null item in chapter."); continue; }
                 if (string.IsNullOrWhiteSpace(item.id) || !itemIds.Add(item.id))
                     errors.Add("Invalid/duplicate item id: " + item.name);
+                var document = item.document;
+                if (document != null && (document.pages == null || document.pages.Length == 0 ||
+                    Array.Exists(document.pages, string.IsNullOrWhiteSpace) || document.pageTitles == null ||
+                    document.pageTitles.Length != document.pages.Length || document.secondsPerCharacter <= 0 ||
+                    string.IsNullOrWhiteSpace(document.readFlag) || document.readFlag == document.inventoryOpenFlag))
+                    errors.Add("Invalid inventory document: " + item.id);
                 if (string.IsNullOrWhiteSpace(item.title)) errors.Add("Item has no title: " + item.id);
             }
 
@@ -36,6 +42,11 @@ namespace Distortion.Quest
                 if (view == null) { errors.Add("Null view in chapter."); continue; }
                 if (string.IsNullOrWhiteSpace(view.id) || !viewIds.Add(view.id)) errors.Add("Invalid/duplicate view id: " + view.name);
                 if (view.background == null) errors.Add("Missing background: " + view.id);
+                if (view.detailView != null && (!KnownView(view.detailView) || view.detailView == view ||
+                    view.detailSize.x <= 0 || view.detailSize.y <= 0 ||
+                    view.detailCenter.x - view.detailSize.x * .5f < 0 || view.detailCenter.y - view.detailSize.y * .5f < 0 ||
+                    view.detailCenter.x + view.detailSize.x * .5f > 1 || view.detailCenter.y + view.detailSize.y * .5f > 1))
+                    errors.Add("Invalid detail placement: " + view.id);
                 foreach (var variant in view.variants ?? Array.Empty<ArtworkVariant>())
                     if (variant?.artwork == null || (string.IsNullOrEmpty(variant.requiredFlag) && !variant.restrictPerception))
                         errors.Add("Invalid artwork variant: " + view.id);
@@ -92,6 +103,25 @@ namespace Distortion.Quest
                             errors.Add("Missing inspection text: " + key);
                         if (state.action == HotspotAction.Navigate && !KnownView(state.destination))
                             errors.Add("Unknown navigation destination: " + key);
+                        if (state.action == HotspotAction.Read)
+                        {
+                            var doc = state.reading;
+                            if (doc == null || doc.spread == null || doc.pages == null || doc.pages.Length == 0 ||
+                                Array.Exists(doc.pages, string.IsNullOrWhiteSpace) ||
+                                string.IsNullOrWhiteSpace(doc.readFlag) || doc.secondsPerCharacter <= 0)
+                                errors.Add("Invalid reading: " + key);
+                            if (doc != null && !string.IsNullOrWhiteSpace(doc.marginNote) &&
+                                (string.IsNullOrWhiteSpace(doc.marginFlag) || string.IsNullOrWhiteSpace(doc.firstThought) ||
+                                 doc.marginFlag == doc.readFlag || doc.marginFlag == doc.claimedFlag))
+                                errors.Add("Invalid margin note: " + key);
+                            if (doc != null && (doc.hiddenItem != null || !string.IsNullOrEmpty(doc.claimedFlag)) &&
+                                (!KnownItem(doc.hiddenItem) || doc.hiddenItem.artwork == null ||
+                                string.IsNullOrWhiteSpace(doc.claimedFlag) || doc.claimedFlag == doc.readFlag))
+                                errors.Add("Invalid reading reward: " + key);
+                        }
+                        if (state.readOnPickup && (state.item == null || state.item.document == null ||
+                            !string.IsNullOrEmpty(state.item.document.inventoryOpenFlag)))
+                            errors.Add("Invalid automatic reading: " + key);
                         if (state.action == HotspotAction.Collect && (!KnownItem(state.item) || !stateIds.Contains(state.nextState)))
                             errors.Add("Invalid collection transition: " + key);
                         if (!string.IsNullOrEmpty(state.nextState) && !stateIds.Contains(state.nextState))

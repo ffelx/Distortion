@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d1570a70000000000000000000000003, type: 3}
+  m_Name: NightstandView
+  m_EditorClassIdentifier:
+  id: "room.nightstand_view"
+  title: "Тумба письменного стола"
+  background: {fileID: 2800000, guid: bce9327dda22518c821d2761653d9007, type: 3}
+  openingSeconds: 0.3
+  openingClip: {fileID: 8300000, guid: 4a3904f7ed4e54d192c3083e92fdd774, type: 3}
+  variants:
+  - requiredFlag: "drawer.open"
+    additionalFlag: ""
+    artwork: {fileID: 2800000, guid: 08781f5899d75598b5b38743ddb711cd, type: 3}
+  - requiredFlag: "drawer.sweater.taken"
+    additionalFlag: ""
+    artwork: {fileID: 2800000, guid: fe07970e1ab256218bef71b8d37b2f7e, type: 3}
+  - requiredFlag: "drawer.letter.taken"
+    additionalFlag: ""
+    artwork: {fileID: 2800000, guid: 45713e29b09e541abb3d16c0f7d12202, type: 3}
+  - requiredFlag: "drawer.sweater.taken"
+    additionalFlag: "drawer.letter.taken"
+    artwork: {fileID: 2800000, guid: 6634b4879e0654ff8b15988e7714d267, type: 3}
+  - requiredFlag: "drawer.diary.taken"
+    additionalFlag: ""
+    artwork: {fileID: 2800000, guid: aa43c029c33751d283ba65ee26bb4abd, type: 3}
+  hotspots:
+  - hotspot: {fileID: 11400000, guid: 981f7b1824e553728f8f8f0e53b12333, type: 2}
+    polygon:
+    - {x: 0.27901786, y: 0.56640625}
+    - {x: 0.77120536, y: 0.56640625}
+    - {x: 0.77008929, y: 0.83007812}
+    - {x: 0.27901786, y: 0.83007812}
+    priority: 32
+  - hotspot: {fileID: 11400000, guid: c8fe9f2bf1515e0ba98a00e6775ade08, type: 2}
+    polygon:
+    - {x: 0.33370536, y: 0.61914062}
+    - {x: 0.39732143, y: 0.59375000}
+    - {x: 0.46651786, y: 0.60156250}
+    - {x: 0.52901786, y: 0.57031250}
+    - {x: 0.57366071, y: 0.59570312}
+    - {x: 0.63839286, y: 0.72265625}
+    - {x: 0.63839286, y: 0.76562500}
+    - {x: 0.36383929, y: 0.76562500}
+    priority: 32
+  - hotspot: {fileID: 11400000, guid: fb1df42dc54d5af7853c2c569c524b36, type: 2}
+    polygon:
+    - {x: 0.60267857, y: 0.63476562}
+    - {x: 0.73549107, y: 0.66992188}
+    - {x: 0.76562500, y: 0.76562500}
+    - {x: 0.63950893, y: 0.76562500}
+    - {x: 0.63616071, y: 0.73632812}
+    - {x: 0.61607143, y: 0.69335938}
+    priority: 32
+  - hotspot: {fileID: 11400000, guid: 79b79423de115693a397b866af145924, type: 2}
+    polygon:
+    - {x: 0.43526786, y: 0.61132812}
+    - {x: 0.61272321, y: 0.63671875}
+    - {x: 0.59821429, y: 0.76171875}
+    - {x: 0.38281250, y: 0.76562500}
+    - {x: 0.37611607, y: 0.74218750}
+    priority: 32
+  links: []
+  ambientIntensity: 1
+  andreyAmbient: {r: 0.98, g: 0.98, b: 1, a: 1}
+  dimaAmbient: {r: 1, g: 0.89, b: 0.78, a: 1}
+  lights: []
+  idleHint: "К маленькому замку нужен маленький ключ. Стоит осмотреть книжную полку."
+  idleHintAfterClue: ""

@@ -19,6 +19,8 @@ namespace Distortion.Quest
         public static readonly Color TransparentHit = new Color32(0, 0, 0, 1);
         public Font Sans { get; }
         public Font Serif { get; }
+        public Font Handwriting { get; }
+        public static readonly Color PenInk = new Color32(31, 55, 96, 255);
         private readonly Action buttonSound;
         private Texture2D scrim, paper, edgeShade;
 
@@ -27,6 +29,7 @@ namespace Distortion.Quest
             this.buttonSound = buttonSound;
             Sans = Resources.Load<Font>("QuestSans") ?? Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             Serif = Resources.Load<Font>("QuestSerif") ?? Sans;
+            Handwriting = Resources.Load<Font>("QuestHand") ?? Serif;
         }
 
         public static RectTransform Rect(RectTransform parent, string name, float x, float y, float w, float h)
@@ -182,7 +185,9 @@ namespace Distortion.Quest
             return button;
         }
 
-        public RectTransform Document(RectTransform parent, string text, float x, float y, float w, float h, int fontSize)
+        public Texture2D Paper => paper ??= BuildPaper();
+
+        public RectTransform Document(RectTransform parent, string text, float x, float y, float w, float h, int fontSize, bool handwritten = false)
         {
             var root = Rect(parent, "Paper document", x, y, w, h);
             var shadow = AttachGraphic<RawImage>(Rect(root, "Paper shadow", 3, 6, w, h));
@@ -194,6 +199,20 @@ namespace Distortion.Quest
             raw.raycastTarget = false;
             if (text.Length >= 2 && text[0] == '«' && text[text.Length - 1] == '»')
                 text = text.Substring(1, text.Length - 2);
+            if (handwritten)
+            {
+                // Keep both samples at the same scale in the two comparison slots.
+                bool compact = w < 400;
+                int size = compact ? 27 : fontSize + 10;
+                float inset = compact ? 16 : 28;
+                var writing = Label(root, text, inset, 16, w - inset * 2, h - 28, size, PenInk,
+                    false, TextAnchor.MiddleCenter, Handwriting);
+                writing.lineSpacing = .97f;
+                writing.resizeTextForBestFit = true;
+                writing.resizeTextMinSize = compact ? 19 : 28;
+                writing.resizeTextMaxSize = size;
+                return root;
+            }
             var label = Label(root, text, 45, 31, w - 90, h - 58, fontSize, Ink, false,
                 TextAnchor.MiddleCenter, Serif);
             label.fontStyle = FontStyle.Italic;

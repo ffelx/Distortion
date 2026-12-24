@@ -113,6 +113,11 @@ namespace Distortion.Quest
         {
             if (!session.HasItem(id)) return;
             workspace.Choose(id);
+            if (workspace.Tab == InventoryTab.Items && session.Definition.FindItem(id).document != null)
+            {
+                useItem(id);
+                return;
+            }
             feedback = "";
             Render();
         }
@@ -222,7 +227,9 @@ namespace Distortion.Quest
             string annotation = workspace.Tab == InventoryTab.Compare
                 ? workspace.First == item.id ? "Слева" : workspace.Second == item.id ? "Справа" : ""
                 : held == item.id ? "В руках" : "";
-            skin.Glyph(rect, Glyph(item), 14, 21, 26, Foreground);
+            if (item.artwork != null && string.IsNullOrWhiteSpace(item.readableText))
+                Preview(rect, item, 9, 14, 37, 40, 18);
+            else skin.Glyph(rect, Glyph(item), 14, 21, 26, Foreground);
             FitLabel(rect, item.title, 52, annotation.Length == 0 ? 0 : 2, 240,
                 annotation.Length == 0 ? ItemCardHeight : 43, 22, Foreground, false, TextAnchor.MiddleLeft, 18);
             if (annotation.Length > 0) skin.Label(rect, annotation, 52, 45, 230, 20, 17, Focus);
@@ -239,7 +246,8 @@ namespace Distortion.Quest
                 return;
             }
             FitLabel(details, item.title, 0, 0, 734, 54, 31, Foreground, true, TextAnchor.MiddleLeft, 23);
-            string description = string.IsNullOrWhiteSpace(item.description) ? feedback : item.description;
+            // Show the reaction on successful comparison, then the clue description on reinspection.
+            string description = string.IsNullOrWhiteSpace(feedback) ? item.description : feedback;
             if (!string.IsNullOrWhiteSpace(item.readableText) || item.artwork != null)
             {
                 Preview(details, item, 0, 63, 710, 235, 32);
@@ -250,7 +258,7 @@ namespace Distortion.Quest
                 skin.Glyph(details, Glyph(item), 0, 83, 86, Muted);
                 FitLabel(details, description, 0, 183, 710, 222, 26, Foreground, false, TextAnchor.UpperLeft, 19);
             }
-            skin.Button(details, held == item.id ? "Убрать из рук" : "Взять в руки", 0, 420, 248, 49,
+            skin.Button(details, item.document != null ? "Прочитать" : held == item.id ? "Убрать из рук" : "Взять в руки", 0, 420, 248, 49,
                 () => useItem(item.id), QuestButtonStyle.Primary, fontSize: 22);
         }
 
@@ -319,7 +327,7 @@ namespace Distortion.Quest
         private void Preview(RectTransform parent, ItemDefinition item, float x, float y, float w, float h, int fontSize)
         {
             if (!string.IsNullOrWhiteSpace(item.readableText))
-                skin.Document(parent, item.readableText, x, y, w, h, fontSize);
+                skin.Document(parent, item.readableText, x, y, w, h, fontSize, item.handwritten);
             else if (item.artwork != null)
             {
                 var texture = item.artwork;

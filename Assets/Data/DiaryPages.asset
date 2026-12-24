@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8f2d5736a44248b6beab1ebb1a4f1fdb, type: 3}
+  m_Name: DiaryPages
+  m_EditorClassIdentifier:
+  heading: "Дневник"
+  pageTitles:
+  - "14 сентября."
+  - "3 октября."
+  - "Вчера."
+  pages:
+  - "Сегодня я появился. Андрей плакал из-за мальчишек, которые его обижают. Я сказал ему, что он всегда может отступить и положиться на меня. Ему стало легче. Теперь я буду всегда рядом."
+  - "Я чувствую, что Андрей взрослеет. Он начинает понимать. Мне страшно. Если он перестанет бояться, я исчезну. Что тогда будет со мной?"
+  - "Он готовился к экзамену. Он очень переживает. Я могу усилить его боязнь, он не должен туда идти. Прости. Я тебя очень люблю. Я твой страх, но я – это всё, что у тебя есть. Я не хочу, чтобы ты пострадал."
+  readFlag: "diary.finished"
+  inventoryOpenFlag: "HasReadDiary"
+  firstThought: "Боже... Это же я его придумал? Всё это время… Он так боится исчезнуть. Он же просто хочет, чтобы его услышали..."
+  closeThought: ""
+  secondsPerCharacter: 0.03

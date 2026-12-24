@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Distortion.Quest
 {
-    public enum HotspotAction { Inspect, Navigate, Collect, Hidden }
+    public enum HotspotAction { Inspect, Navigate, Collect, Hidden, Read }
 
     [Serializable]
     public sealed class ItemTransition
@@ -30,8 +30,10 @@ namespace Distortion.Quest
         public bool important;
         public ViewDefinition destination;
         public ItemDefinition item;
+        public bool readOnPickup;
         public string nextState;
         public string setFlag;
+        public ReadingDefinition reading;
         public ItemTransition[] transitions = Array.Empty<ItemTransition>();
     }
 
@@ -39,6 +41,7 @@ namespace Distortion.Quest
     public sealed class HotspotDefinition : ScriptableObject
     {
         public string id;
+        public string[] requiredFlags = Array.Empty<string>();
         public string initialState = "initial";
         public HotspotState[] states = Array.Empty<HotspotState>();
     }

@@ -44,7 +44,7 @@ namespace Distortion.Quest.Tests
         {
             CollectionAssert.IsEmpty(QuestContentValidator.Validate(chapter));
             Assert.AreEqual(45, chapter.hintDelay);
-            Assert.AreEqual(3, chapter.views.Length);
+            Assert.AreEqual(5, chapter.views.Length);
             Assert.IsNotNull(chapter.introLines);
             Assert.AreEqual(4, chapter.introLines.Length);
             Assert.True(chapter.introLines.All(line => !string.IsNullOrWhiteSpace(line)));
@@ -269,7 +269,7 @@ namespace Distortion.Quest.Tests
                 Assert.AreEqual("desk.mug", Target(774, 512));
                 Assert.AreEqual("desk.note", Target(468, 672));
                 Assert.IsNull(Target(812, 632));
-                Assert.IsNull(Target(1370, 832));
+                Assert.AreEqual("drawer.lock", Target(1370, 832));
                 Assert.IsFalse(session.HasFlag(collected.requiredFlag));
                 session.Interact(Hotspot(view, "desk.note"));
                 Assert.IsTrue(session.HasFlag(collected.requiredFlag));
@@ -329,6 +329,8 @@ namespace Distortion.Quest.Tests
                 : session.Combine("clue.note", "clue.handwriting_sample");
             Assert.AreEqual(InteractionKind.Applied, combination.Kind);
             Assert.AreEqual("clue.handwriting_comparison", combination.Item.id);
+            Assert.AreEqual("Почерк действительно похож… Совпадение?", combination.Message);
+            Assert.AreEqual("Совпадение почерков", combination.Item.title);
             Assert.True(session.HasItem("clue.note"));
             Assert.True(session.HasItem("clue.handwriting_sample"));
             Assert.True(session.HasFlag("clue.handwriting.compared"));
@@ -423,6 +425,373 @@ namespace Distortion.Quest.Tests
                 Assert.False(repository.Load(chapter.chapterId).introSeen);
             }
             finally { Directory.Delete(directory, true); }
+        }
+
+        private static ReadingSession OpenStory(QuestSession session)
+        {
+            var result = session.Interact(Hotspot(session.CurrentView, "shelf.old_book"));
+            Assert.AreEqual(InteractionKind.Read, result.Kind);
+            Assert.IsNotNull(result.Reading);
+            return new ReadingSession(session, result.Reading);
+        }
+
+        [TestCase("room.window_view")]
+        [TestCase("room.door_view")]
+        [TestCase("room.desk_view")]
+        public void BookshelfIsReachableWithoutNoteAndBackReturnsToSource(string source)
+        {
+            var session = new QuestSession(chapter);
+            session.FinishIntro();
+            if (source != session.CurrentView.id) Assert.True(session.Navigate(chapter.FindView(source)));
+            var placement = session.CurrentView.hotspots.Single(p => p.hotspot.id == "room.bookshelf");
+            Assert.True(session.IsPlacementVisible(placement));
+            var result = session.Interact(placement.hotspot);
+            Assert.AreEqual(InteractionKind.Navigate, result.Kind);
+            Assert.True(session.Navigate(result.Destination));
+            Assert.AreEqual("room.shelf_view", session.CurrentView.id);
+            session.TogglePerception();
+            var reader = OpenStory(session);
+            Assert.AreEqual(0, reader.Visible);
+            Assert.True(reader.CanTake);
+            Assert.True(session.GoBack());
+            Assert.AreEqual(source, session.CurrentView.id);
+            Assert.IsEmpty(session.Inventory);
+        }
+
+        [Test]
+        public void ReadingAndMarginHaveIndependentSavedProgress()
+        {
+            var session = new QuestSession(chapter);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            var started = OpenStory(session);
+            started.Tick(.031f);
+            Assert.AreEqual(1, started.Visible);
+            Assert.False(session.HasFlag("HasReadBook"));
+            Assert.AreEqual("Это же любимая книга Димы. Он постоянно что-то писал на полях.", started.Thought);
+            Assert.True(started.CanInspectMargin);
+            var reader = OpenStory(session);
+            Assert.IsNull(reader.Thought);
+            Assert.AreEqual(0, reader.Visible);
+            reader.Tick(20);
+            Assert.True(reader.Complete);
+            Assert.True(session.HasFlag("HasReadBook"));
+            Assert.IsNull(reader.Thought);
+            Assert.True(reader.InspectMargin());
+            Assert.AreEqual("Странно... Этот почерк... Он же почти как мой. Дима всегда так писал?", reader.Thought);
+            Assert.False(reader.InspectMargin());
+            Assert.IsEmpty(session.Inventory);
+            var restored = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            var again = OpenStory(restored);
+            Assert.True(again.Complete);
+            Assert.IsNull(again.Thought);
+            Assert.False(again.CanInspectMargin);
+            Assert.False(again.InspectMargin());
+            Assert.True(again.Take(), "The key must still be available after reading and saving.");
+            Assert.AreEqual("Маленький ключик", chapter.FindItem("item.small_key").title);
+            Assert.True(restored.GoBack());
+            Assert.AreEqual("room.window_view", restored.CurrentView.id);
+        }
+
+        [Test]
+        public void OpeningRemarkExpiresAfterRevealWithoutInspectingOrTakingAnything()
+        {
+            var session = new QuestSession(chapter);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            var reader = OpenStory(session);
+            reader.Reveal();
+            reader.Tick(1);
+            Assert.IsNotEmpty(reader.Thought);
+            reader.Tick(6);
+            Assert.IsNull(reader.Thought);
+            Assert.True(reader.CanTake);
+            Assert.True(reader.CanInspectMargin);
+            Assert.IsEmpty(session.Inventory);
+            var loaded = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            var again = OpenStory(loaded);
+            Assert.IsNull(again.Thought);
+            Assert.True(again.InspectMargin());
+        }
+
+        [Test]
+        public void ImmediateMarginClickReplacesOpeningRemarkAndCancelsItsTimeout()
+        {
+            var session = new QuestSession(chapter);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            var reader = OpenStory(session);
+            Assert.IsNotEmpty(reader.Thought);
+            Assert.True(reader.InspectMargin());
+            reader.Tick(10);
+            Assert.AreEqual(reader.Document.firstThought, reader.Thought);
+            Assert.False(reader.InspectMargin());
+        }
+
+        [Test]
+        public void SaveWithInspectedMarginSkipsNewIntroduction()
+        {
+            var session = new QuestSession(chapter);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            session.SetFlag("book.margin.inspected");
+            var reader = OpenStory(session);
+            Assert.IsNull(reader.Thought);
+            Assert.False(reader.CanInspectMargin);
+            Assert.False(reader.Complete);
+            Assert.True(reader.CanTake);
+        }
+
+        [Test]
+        public void BookPickupIsAtomicAndCannotBeRepeatedEvenAfterUsingTheKey()
+        {
+            var session = new QuestSession(chapter);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            var reader = OpenStory(session);
+            int notifications = 0;
+            session.Changed += () => notifications++;
+            Assert.True(reader.Take());
+            Assert.False(reader.Take());
+            Assert.AreEqual(1, notifications);
+            Assert.False(session.HasFlag("HasReadBook"));
+            Assert.True(session.HasFlag("book.small_key.taken"));
+            CollectionAssert.AreEqual(new[] { "item.small_key" }, session.Inventory);
+
+            var loaded = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            var after = OpenStory(loaded);
+            Assert.False(after.CanTake);
+            Assert.False(after.Take());
+            after.Reveal();
+            Assert.True(loaded.HasFlag("HasReadBook"));
+            Assert.IsNull(after.Thought);
+            Assert.True(after.InspectMargin());
+            Assert.IsNotEmpty(after.Thought);
+            Assert.True(loaded.GoBack());
+            loaded.Navigate(chapter.FindView("room.desk_view"));
+            Assert.AreEqual(InteractionKind.Rejected,
+                loaded.Interact(Hotspot(loaded.CurrentView, "desk.tube"), "item.small_key").Kind);
+            Assert.True(loaded.State.inventory.Remove("item.small_key"));
+            loaded.Navigate(chapter.FindView("room.shelf_view"));
+            Assert.False(OpenStory(loaded).Take());
+            Assert.IsEmpty(loaded.Inventory);
+        }
+
+        [Test]
+        public void MarginFirstDoesNotCollectKeyOrCompleteBook()
+        {
+            var session = new QuestSession(chapter);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            var reading = OpenStory(session);
+            Assert.True(reading.InspectMargin());
+            Assert.True(session.HasFlag("book.margin.inspected"));
+            Assert.False(session.HasFlag("HasReadBook"));
+            Assert.True(reading.CanTake);
+            Assert.IsEmpty(session.Inventory);
+            var loaded = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            var reopened = OpenStory(loaded);
+            Assert.False(reopened.InspectMargin());
+            reopened.Reveal();
+            Assert.IsNull(reopened.Thought);
+            Assert.True(reopened.Take());
+            Assert.True(loaded.HasFlag("HasReadBook"));
+        }
+
+        [Test]
+        public void PreviouslyReadBookStillHasNewMarginAndDoesNotDuplicateKey()
+        {
+            var session = new QuestSession(chapter);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            session.SetFlag("HasReadBook");
+            session.SetFlag("book.small_key.taken");
+            var reader = OpenStory(session);
+            Assert.True(reader.Complete);
+            Assert.True(reader.InspectMargin());
+            Assert.False(reader.Take());
+            Assert.False(OpenStory(session).InspectMargin());
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DeskAndDrawerShareStateAcrossViewsAndSaves(bool noteFirst)
+        {
+            var session = new QuestSession(chapter);
+            var desk = chapter.FindView("room.desk_view");
+            var detail = chapter.FindView("room.nightstand_view");
+            Assert.AreSame(detail, desk.detailView);
+            Assert.AreEqual(new Vector2(.75f, .75f), desk.detailCenter);
+            Assert.AreEqual(new Vector2(.5f, .5f), desk.detailSize);
+            foreach (var placement in detail.hotspots)
+            {
+                var full = desk.hotspots.Single(p => p.hotspot.id == placement.hotspot.id);
+                Assert.AreSame(placement.hotspot, full.hotspot);
+                Assert.AreEqual(placement.polygon.Length, full.polygon.Length);
+                for (int i = 0; i < full.polygon.Length; i++)
+                    Assert.Less(Vector2.Distance(full.polygon[i], (placement.polygon[i] + Vector2.one) * .5f), .00001f);
+            }
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            Assert.True(OpenStory(session).Take());
+            session.Navigate(desk);
+            if (noteFirst) session.Interact(Hotspot(desk, "desk.note"));
+            var lockArea = desk.hotspots.Single(p => p.hotspot.id == "drawer.lock");
+            var handle = desk.hotspots.Single(p => p.hotspot.id == "room.nightstand");
+            Assert.True(session.IsPlacementVisible(lockArea));
+            Assert.False(session.IsPlacementVisible(handle));
+            Assert.AreEqual(InteractionKind.Applied, session.Interact(lockArea.hotspot, "item.small_key").Kind);
+            Assert.False(session.IsPlacementVisible(lockArea));
+            Assert.True(session.IsPlacementVisible(handle));
+            Assert.AreEqual(noteFirst, session.HasFlag(chapter.firstClueFlag));
+            Assert.AreEqual(InteractionKind.Collected, session.Interact(Hotspot(desk, "drawer.sweater")).Kind);
+            Assert.True(session.Navigate(session.Interact(handle.hotspot).Destination));
+            Assert.AreSame(detail, session.CurrentView);
+            Assert.AreEqual(InteractionKind.None, session.Interact(Hotspot(detail, "drawer.sweater")).Kind);
+            Assert.AreEqual(InteractionKind.Read, session.Interact(Hotspot(detail, "drawer.letter")).Kind);
+            var loaded = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            Assert.True(loaded.GoBack());
+            Assert.AreSame(desk, loaded.CurrentView);
+            Assert.False(loaded.IsPlacementVisible(lockArea));
+            if (!noteFirst) Assert.AreEqual(InteractionKind.Collected, loaded.Interact(Hotspot(desk, "desk.note")).Kind);
+            Assert.AreEqual(InteractionKind.Collected, loaded.Interact(Hotspot(desk, "drawer.diary")).Kind);
+            Assert.True(loaded.HasItem("clue.note"));
+            Assert.False(loaded.CanChooseSecretEnding);
+            Assert.True(loaded.Navigate(detail));
+            Assert.AreEqual(0, detail.hotspots.Count(loaded.IsPlacementVisible));
+        }
+
+        [TestCase("room.window_view", true)]
+        [TestCase("room.door_view", false)]
+        public void NightstandRequiresBookKeyAndBothPickups(string origin, bool letterFirst)
+        {
+            var session = new QuestSession(chapter);
+            if (session.CurrentView.id != origin) session.Navigate(chapter.FindView(origin));
+            var target = session.Interact(Hotspot(session.CurrentView, "room.nightstand"));
+            Assert.AreEqual(InteractionKind.Navigate, target.Kind);
+            var view = target.Destination;
+            Assert.AreEqual("room.nightstand_view", view.id);
+            Assert.AreEqual(.3f, view.openingSeconds);
+            Assert.IsNotNull(view.openingClip);
+            Assert.True(session.Navigate(view));
+            var drawer = Hotspot(view, "drawer.lock");
+            var sweater = Hotspot(view, "drawer.sweater");
+            var letter = Hotspot(view, "drawer.letter");
+            var diary = Hotspot(view, "drawer.diary");
+            Assert.AreEqual("Заперто. Нужен ключ", session.Interact(drawer).Message);
+            Assert.AreEqual(1, view.hotspots.Count(session.IsPlacementVisible));
+            foreach (var hidden in new[] { sweater, letter, diary })
+                Assert.AreEqual(InteractionKind.None, session.Interact(hidden).Kind);
+            Assert.True(session.GoBack());
+            Assert.AreEqual(origin, session.CurrentView.id);
+            session.Navigate(chapter.FindView("room.desk_view"));
+            session.Interact(Hotspot(session.CurrentView, "desk.note"));
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            Assert.True(OpenStory(session).Take());
+            session.Navigate(view);
+            Assert.AreEqual(InteractionKind.Rejected, session.Interact(drawer, "clue.note").Kind);
+            Assert.False(session.HasFlag("drawer.open"));
+            Assert.AreEqual(InteractionKind.Applied, session.Interact(drawer, "item.small_key").Kind);
+            Assert.False(session.HasItem("item.small_key"));
+            Assert.True(session.HasItem("clue.note"));
+            Assert.True(session.HasFlag("drawer.open"));
+            Assert.AreEqual(2, view.hotspots.Count(session.IsPlacementVisible));
+            Assert.AreEqual(InteractionKind.None, session.Interact(drawer).Kind);
+            var first = session.Interact(letterFirst ? letter : sweater);
+            Assert.IsNull(session.Resolve(diary));
+            Assert.AreEqual(InteractionKind.None, session.Interact(diary).Kind);
+            if (!letterFirst) session.State.inventory.Remove("item.sweater"); // hung later
+            session = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            Assert.AreEqual(1, view.hotspots.Count(session.IsPlacementVisible));
+            var second = session.Interact(letterFirst ? sweater : letter);
+            var envelope = letterFirst ? first : second;
+            Assert.AreEqual("Чей это свитер? Не мой...", (letterFirst ? second : first).Message);
+            Assert.AreEqual(InteractionKind.Read, envelope.Kind);
+            Assert.True(session.HasItem("item.mother_letter"));
+            var mother = new ReadingSession(session, envelope.Reading);
+            Assert.True(mother.Text.Contains("P.S."));
+            Assert.AreEqual("Мама... Я так давно ей не звонил...", mother.CloseReaction());
+            var reread = session.OpenInventoryDocument("item.mother_letter");
+            Assert.IsNull(reread.CloseReaction());
+            reread.Reveal();
+            Assert.True(session.HasFlag("letter.finished"));
+            Assert.IsNull(session.OpenInventoryDocument("item.diary"));
+            Assert.AreEqual(1, view.hotspots.Count(session.IsPlacementVisible));
+            Assert.AreEqual(InteractionKind.None, session.Interact(letter).Kind);
+            Assert.AreEqual(InteractionKind.None, session.Interact(sweater).Kind);
+            var found = session.Interact(diary);
+            Assert.AreEqual(InteractionKind.Collected, found.Kind);
+            Assert.AreEqual("Что это? Дневник... но почерк Димы. Или мой?", found.Message);
+            Assert.IsNull(found.Reading);
+            Assert.AreEqual(0, view.hotspots.Count(session.IsPlacementVisible));
+            Assert.AreEqual(InteractionKind.None, session.Interact(diary).Kind);
+            Assert.False(session.CanChooseSecretEnding);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            Assert.False(OpenStory(session).Take());
+            Assert.True(session.GoBack());
+            var loaded = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(session.State)));
+            Assert.False(loaded.CanChooseSecretEnding);
+            Assert.AreEqual(0, view.hotspots.Count(loaded.IsPlacementVisible));
+            var journal = loaded.OpenInventoryDocument("item.diary");
+            Assert.NotNull(journal);
+            Assert.True(loaded.CanChooseSecretEnding);
+            Assert.False(loaded.HasFlag("diary.finished"));
+            Assert.IsNull(journal.Thought);
+            Assert.True(found.Item.handwritten);
+            CollectionAssert.AreEqual(new[] { "14 сентября.", "3 октября.", "Вчера." }, journal.Document.pageTitles);
+            journal.Tick(.031f);
+            Assert.AreEqual(1, journal.Visible);
+            journal.Turn(1);
+            Assert.AreEqual(0, journal.Index);
+            journal.Reveal();
+            journal.Turn(1);
+            journal.Reveal();
+            Assert.IsNull(journal.Thought);
+            journal.Turn(1);
+            journal.Reveal();
+            Assert.True(loaded.HasFlag("diary.finished"));
+            StringAssert.Contains("я его придумал?", journal.Thought);
+            var saved = new QuestSession(chapter, JsonUtility.FromJson<QuestState>(JsonUtility.ToJson(loaded.State)));
+            Assert.True(saved.CanChooseSecretEnding);
+            var again = saved.OpenInventoryDocument("item.diary");
+            Assert.True(again.Complete);
+            Assert.IsNull(again.Thought);
+        }
+
+        [Test]
+        public void HandwritingFontCoversAllCluesAndMargin()
+        {
+            var font = Resources.Load<Font>("QuestHand");
+            Assert.IsNotNull(font);
+            var session = new QuestSession(chapter);
+            session.Navigate(chapter.FindView("room.shelf_view"));
+            var doc = OpenStory(session).Document;
+            string samples = doc.marginNote;
+            Assert.IsNotEmpty(samples);
+            foreach (var id in new[] { "clue.note", "clue.handwriting_sample", "clue.handwriting_comparison" })
+            {
+                var item = chapter.FindItem(id);
+                Assert.True(item.handwritten, id);
+                samples += item.readableText;
+            }
+            Assert.False(chapter.FindItem("item.small_key").handwritten);
+            foreach (var ch in samples.Distinct().Where(ch => !char.IsWhiteSpace(ch)))
+                Assert.True(font.HasCharacter(ch), "Missing glyph " + ch);
+        }
+
+        [Test]
+        public void LongerReadingCanTurnPagesAndHasNoMandatoryReward()
+        {
+            var session = new QuestSession(chapter);
+            var doc = New<ReadingDefinition>();
+            doc.pages = new[] { "Один", "Два" };
+            doc.readFlag = "test.read";
+            var reader = new ReadingSession(session, doc);
+            Assert.False(reader.Take());
+            reader.Turn(1);
+            Assert.AreEqual(0, reader.Index);
+            reader.Reveal();
+            Assert.False(session.HasFlag(doc.readFlag));
+            reader.Turn(1);
+            Assert.AreEqual("Два", reader.Text);
+            Assert.AreEqual(0, reader.Visible);
+            reader.Reveal();
+            Assert.True(session.HasFlag(doc.readFlag));
+            reader.Turn(-1);
+            Assert.True(reader.Complete);
+            Assert.AreEqual("Один", reader.Text);
         }
 
         [Test]

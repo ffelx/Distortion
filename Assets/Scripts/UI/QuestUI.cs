@@ -9,7 +9,7 @@ using static Distortion.Quest.QuestSkin;
 
 namespace Distortion.Quest
 {
-    public enum ModalKind { None, Inventory, Inspection, Pause }
+    public enum ModalKind { None, Inventory, Inspection, Pause, Reading }
 
     public sealed class QuestUI
     {
@@ -31,6 +31,8 @@ namespace Distortion.Quest
         private readonly EyeLids eyes;
         private readonly InventoryPanel inventoryPanel;
         private RectTransform modal;
+        private ReadingPanel reader;
+        private JournalPanel journal;
         private float hintTarget, hintHold;
         private bool dismissThoughtOnInput;
         private bool hudAllowed = true;
@@ -126,6 +128,9 @@ namespace Distortion.Quest
             session = current;
             held = heldId;
             var view = session.CurrentView;
+            // Leave all of the drawer contents visible during the reaction to the letter.
+            ((RectTransform)hintGroup.transform).anchoredPosition =
+                new Vector2(view.detailView != null ? 24 : 248, -536);
             inventoryLabel.text = $"Инвентарь ({session.Inventory.Count})";
             perceptionLabel.text = session.State.perception == Perception.Andrey ? "Взгляд Андрея" : "Взгляд Димы";
             backButton.gameObject.SetActive(session.CanGoBack);
@@ -193,6 +198,11 @@ namespace Distortion.Quest
         public void Tick(float dt)
         {
             if (!Application.isFocused) inventoryPanel.CancelDrag();
+            else
+            {
+                reader?.Tick(dt);
+                journal?.Tick(dt);
+            }
             if (hintHold > 0)
             {
                 hintHold -= dt;
@@ -230,6 +240,25 @@ namespace Distortion.Quest
             eyes.Opening = amount;
         }
 
+        public void ShowReading(ReadingDefinition document, Action onPickup)
+        {
+            BeginModal(ModalKind.Reading, .78f);
+            reader = new ReadingPanel(modal, skin, new ReadingSession(session, document), resume, onPickup);
+        }
+
+        public void ShowJournal(ReadingSession reading, ItemDefinition item)
+        {
+            if (reading == null) return;
+            BeginModal(ModalKind.Reading, .81f);
+            journal = new JournalPanel(modal, skin, reading, item, resume);
+        }
+
+        public void RevealReading()
+        {
+            reader?.Reveal();
+            journal?.Reveal();
+        }
+
         public void ShowInspection(string title, string description, ItemDefinition item = null, bool collected = false)
         {
             bool document = item != null && !string.IsNullOrWhiteSpace(item.readableText);
@@ -239,7 +268,7 @@ namespace Distortion.Quest
             {
                 skin.Label(modal, title, 240, 84, 800, 62, 31, Foreground, false,
                     TextAnchor.MiddleCenter, skin.Serif);
-                if (document) skin.Document(modal, item.readableText, 335, 165, 610, 273, 35);
+                if (document) skin.Document(modal, item.readableText, 335, 165, 610, 273, 35, item.handwritten);
                 else AspectImage(modal, item.artwork, 335, 165, 610, 273);
                 var body = skin.Label(modal, description, 245, 464, 790, 102, 23, Foreground,
                     false, TextAnchor.MiddleCenter);
@@ -304,6 +333,9 @@ namespace Distortion.Quest
 
         public void CloseModal()
         {
+            string reaction = journal?.Reading.CloseReaction();
+            journal = null;
+            reader = null;
             if (Modal == ModalKind.Inventory) inventoryPanel.Close();
             if (modal != null)
             {
@@ -313,6 +345,7 @@ namespace Distortion.Quest
             modal = null;
             Modal = ModalKind.None;
             hud.gameObject.SetActive(hudAllowed);
+            if (!string.IsNullOrEmpty(reaction)) Think(reaction);
         }
 
         public bool PointerOverUI(Vector2 position)

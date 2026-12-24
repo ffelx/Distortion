@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   id: "room.door_view"
   title: "Комната · дверь"
-  background: {fileID: 2800000, guid: 7c845adc66785341940e8b4be6919832, type: 3}
+  background: {fileID: 2800000, guid: 5495e2664f464976858a450d96d98637, type: 3}
   variants:
   - requiredFlag: "clue.note.collected"
     restrictPerception: 0
@@ -60,6 +60,22 @@ MonoBehaviour:
     - {x: 0.75156, y: 0.64722}
     - {x: 0.71172, y: 0.62083}
     priority: 20
+  - hotspot: {fileID: 11400000, guid: 18305229492f470686fa13a3381e8b96, type: 2}
+    polygon:
+    - {x: 0.801000, y: 0.065000}
+    - {x: 0.872000, y: 0.002000}
+    - {x: 0.945000, y: 0.002000}
+    - {x: 0.942000, y: 0.266000}
+    - {x: 0.799000, y: 0.304000}
+    priority: 15
+  - hotspot: {fileID: 11400000, guid: 10edf16190565eedb3fa0c48ba1f4d06, type: 2}
+    polygon:
+    - {x: 0.74880383, y: 0.55791711}
+    - {x: 0.81100478, y: 0.61849097}
+    - {x: 0.81100478, y: 0.64612115}
+    - {x: 0.78169856, y: 0.63655685}
+    - {x: 0.75119617, y: 0.60042508}
+    priority: 32
   links:
   - label: "К окну"
     destination: {fileID: 11400000, guid: d1570a7000000000000000000000001e, type: 2}
@@ -84,4 +100,4 @@ MonoBehaviour:
     andrey: {r: 0.24, g: 0.52, b: 1, a: 1}
     dima: {r: 0.75, g: 0.62, b: 0.43, a: 1}
   idleHint: "Дверь заперта. На столе справа виден свет лампы. Стоит посмотреть туда."
-  idleHintAfterClue: "Выйти пока не получается. Записка может объяснить, почему."
+  idleHintAfterClue: "Может, стоит заглянуть на полку над столом?"
